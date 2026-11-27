@@ -1,0 +1,23 @@
+[project]
+name = "scta-site2"
+version = "0.1.0"
+description = "Server-rendered HTML catalogue for SCTA resources, built only from the scta-api resource API"
+requires-python = ">=3.12"
+dependencies = ["fastapi", "uvicorn[standard]", "httpx", "jinja2"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+scta_site2 = ["templates/*.html"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

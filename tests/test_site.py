@@ -1,0 +1,227 @@
+"""scta-site2 against a mocked scta-api that serves the contract's example responses (tests/fixtures)."""
+import json
+import re
+from pathlib import Path
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from scta_site2 import config, view
+from scta_site2.app import create_app
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+RESOURCES = {
+    "plaoulcommentary": "expression-plaoulcommentary.json",
+    "lectio1": "item-lectio1.json",
+    "l1-cpspfs": "paragraph-l1-cpspfs.json",
+    "lectio1/critical": "manifestation-lectio1-critical.json",
+    "lectio1/critical/transcription": "transcription-lectio1-critical.json",
+    "peter-plaoul": "person-peter-plaoul.json",
+    "sententiae": "workgroup-sententiae.json",
+    "reims": "codex-reims.json",
+    "reims/1r": "surface-reims-1r.json",
+}
+
+RES = "/api/resource/v1/resources/"
+INC = "/api/resource/v1/incoming/"
+
+
+def fixture(name: str) -> dict:
+    return json.loads((FIXTURES / name).read_text())
+
+
+def api_handler(request: httpx.Request) -> httpx.Response:
+    path = request.url.path
+    if path.startswith(RES):
+        the_id = path[len(RES):]
+        if the_id in RESOURCES:
+            assert request.url.params.get("format") == "jsonld"
+            return httpx.Response(200, text=(FIXTURES / RESOURCES[the_id]).read_text(),
+                                  headers={"content-type": "application/ld+json"})
+        return httpx.Response(404, json={"detail": "not found"})
+    if path == INC + "peter-plaoul":
+        assert request.url.params["property"] == "role:AUT"
+        assert request.url.params["type"] == "sctar:expression"
+        return httpx.Response(200, json=fixture("incoming-peter-plaoul-AUT.json"))
+    return httpx.Response(404)
+
+
+def make_client(handler=api_handler) -> TestClient:
+    return TestClient(create_app(transport=httpx.MockTransport(handler)))
+
+
+@pytest.fixture
+def client():
+    with make_client() as c:
+        yield c
+
+
+def embedded_jsonld(html: str) -> dict:
+    m = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+    assert m, "no JSON-LD script"
+    return json.loads(m.group(1))
+
+
+def hrefs(html: str) -> list[str]:
+    return re.findall(r'href="([^"]+)"', html)
+
+
+@pytest.mark.parametrize("the_id,file", RESOURCES.items())
+def test_every_example_renders(client, the_id, file):
+    data = fixture(file)
+    r = client.get(f"/resource/{the_id}")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    title = view.first_title(data) or the_id
+    assert f"<h1>{title}</h1>" in r.text
+    # the API's JSON-LD, unchanged
+    assert embedded_jsonld(r.text) == data
+    # four RDF alternates at the API
+    alts = re.findall(r'<link rel="alternate" type="([^"]+)" href="([^"]+)"', r.text)
+    assert [t for t, _ in alts] == ["application/ld+json", "text/turtle", "application/rdf+xml",
+                                    "application/n-triples"]
+    for _, href in alts:
+        assert href.startswith(f"{config.API_ORIGIN}/api/resource/v1/resources/{the_id}?format=")
+    # every linked SCTA resource is a link to its page
+    for key, vals in data.items():
+        for v in vals if isinstance(vals, list) and not key.startswith("@") else []:
+            if (isinstance(v, dict) and str(v.get("@id", "")).startswith("http://scta.info/resource/")
+                    and "dc:title" in v):
+                sid = v["@id"].removeprefix("http://scta.info/resource/")
+                if not sid:  # l1-cpspfs's sctap:previous is the bare namespace (a data error)
+                    continue
+                assert f'href="http://testserver/resource/{sid}"' in r.text, (key, sid)
+
+
+def test_important_properties_first_and_labels(client):
+    html = client.get("/resource/lectio1").text
+    order = [html.index(f'id="p-{k}"') for k in
+             ("dc-title", "sctap-longTitle", "role-AUT", "dcterms-isPartOf", "dcterms-hasPart",
+              "sctap-hasManifestation", "sctap-structureType", "sctap-level")]
+    assert order == sorted(order)
+    assert html.index('id="p-sctap-level"') < html.index("All other properties") < html.index('id="p-sctap-shortId"')
+    assert '<a href="http://testserver/resource/peter-plaoul">Peter Plaoul</a>' in html
+    assert ">Author<code>role:AUT</code>" in html
+
+
+def test_parts_keep_api_order(client):
+    html = client.get("/resource/plaoulcommentary").text
+    data = fixture("expression-plaoulcommentary.json")
+    section = html[html.index('id="p-dcterms-hasPart"'):]
+    section = section[:section.index("</tr>")]
+    assert "<ol>" in section
+    shown = re.findall(r'href="http://testserver/resource/([^"]+)"', section)
+    assert shown == [p["@id"].removeprefix("http://scta.info/resource/") for p in data["dcterms:hasPart"]]
+
+
+def test_parts_sorted_when_order_numbers_present():
+    parts = [{"@id": "b", "sctap:totalOrderNumber": ["0010"]}, {"@id": "a", "sctap:totalOrderNumber": ["0002"]}]
+    assert [p["@id"] for p in view.order_parts(parts)] == ["a", "b"]
+    mixed = [{"@id": "b", "sctap:totalOrderNumber": ["0010"]}, {"@id": "a"}]
+    assert view.order_parts(mixed) == mixed
+
+
+def test_external_links(client):
+    html = client.get("/resource/peter-plaoul").text
+    assert '<a class="ext" href="http://www.wikidata.org/entity/Q7176408" rel="noopener">' in html
+    assert '<a class="ext" href="http://dbpedia.org/resource/Peter_Plaoul"' in html
+    html = client.get("/resource/lectio1").text
+    assert '<a class="ext" href="https://github.com/scta-texts/plaoulcommentary"' in html  # a literal URL
+
+
+def test_untitled_link_falls_back_to_id(client):
+    html = client.get("/resource/reims/1r").text  # item1 has dc:title [""]
+    assert '<a href="http://testserver/resource/reims/1r/item1">reims/1r/item1</a>' in html
+    assert '<a href="http://testserver/resource/reims/1v">1v</a> →' in html  # next
+
+
+def test_bare_namespace_is_not_linked(client):
+    html = client.get("/resource/l1-cpspfs").text
+    assert "<span>← Liber 1</span>" in html
+    assert 'href="http://scta.info/resource/"' not in html
+
+
+def test_untitled_scta_iris_are_terms_not_links(client):
+    html = client.get("/resource/lectio1").text
+    assert "<code>structureItem</code>" in html and "<code>lectio</code>" in html
+    assert 'href="http://testserver/resource/structureItem"' not in html
+    html = client.get("/resource/reims").text
+    assert "<code>codexTypeManuscript</code>" in html
+
+
+def test_long_lists_collapse(client):
+    html = client.get("/resource/reims").text
+    assert "<summary>426 values</summary>" in html
+
+
+def test_person_lists_works_with_paging(client):
+    html = client.get("/resource/peter-plaoul").text
+    assert "Expressions by this author" in html
+    assert '<a href="http://testserver/resource/deIncarnatione">de Incarnatione</a>' in html
+    assert f'href="http://testserver/resource/peter-plaoul?works={config.WORKS_PAGE_SIZE}#works" rel="next"' in html
+    assert 'rel="prev"' not in html
+    html = client.get(f"/resource/peter-plaoul?works={config.WORKS_PAGE_SIZE}").text
+    assert '<ol start="51">' in html and 'href="http://testserver/resource/peter-plaoul?works=0#works" rel="prev"' in html
+
+
+def test_person_page_survives_incoming_failure():
+    def handler(request):
+        if request.url.path.startswith(INC):
+            return httpx.Response(500)
+        return api_handler(request)
+    with make_client(handler) as c:
+        r = c.get("/resource/peter-plaoul")
+    assert r.status_code == 200 and "could not be loaded" in r.text
+
+
+def test_forwarded_headers(client):
+    r = client.get("/resource/lectio1", headers={"X-Forwarded-Proto": "https", "X-Forwarded-Host": "scta.info"})
+    assert '<link rel="canonical" href="https://scta.info/resource/lectio1">' in r.text
+    assert '<a href="https://scta.info/resource/peter-plaoul">' in r.text
+    assert 'href="https://scta.info/api/resource/v1/resources/lectio1?format=ttl"' in r.text
+    assert "http://testserver" not in r.text
+
+
+def test_public_origin_override(client, monkeypatch):
+    monkeypatch.setattr(config, "PUBLIC_ORIGIN", "https://example.org")
+    r = client.get("/resource/lectio1", headers={"X-Forwarded-Host": "other"})
+    assert all(h.startswith("https://example.org/") or "testserver" not in h for h in hrefs(r.text))
+    assert '<a href="https://example.org/resource/peter-plaoul">' in r.text
+    assert 'href="https://example.org/api/resource/v1/resources/lectio1?format=nt"' in r.text
+
+
+def test_not_found(client):
+    r = client.get("/resource/no-such-thing")
+    assert r.status_code == 404
+    assert "Not found" in r.text and "no-such-thing" in r.text
+
+
+def test_api_unreachable():
+    def handler(request):
+        raise httpx.ConnectError("refused", request=request)
+    with make_client(handler) as c:
+        r = c.get("/resource/lectio1")
+    assert r.status_code == 503
+    assert "unreachable" in r.text
+
+
+def test_api_error():
+    with make_client(lambda request: httpx.Response(500, text="boom")) as c:
+        r = c.get("/resource/lectio1")
+    assert r.status_code == 502
+
+
+def test_script_breakout_is_escaped():
+    data = {"@id": "http://scta.info/resource/x", "@type": ["sctar:expression"],
+            "dc:title": ["</script><script>alert(1)</script>"]}
+    with make_client(lambda request: httpx.Response(200, json=data)) as c:
+        html = c.get("/resource/x").text
+    assert "<script>alert(1)" not in html
+    assert embedded_jsonld(html) == data
+
+
+def test_home(client):
+    r = client.get("/")
+    assert r.status_code == 200 and 'href="http://testserver/resource/sententiae"' in r.text

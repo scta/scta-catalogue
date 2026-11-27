@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}SCTA{% endblock %} · SCTA</title>
+{% block head %}{% endblock %}
+<style>
+/* Inline on purpose: when scta-api proxies a page, only /resource/... reaches this app. */
+body { font: 16px/1.5 Georgia, serif; max-width: 60rem; margin: 0 auto; padding: 0 1rem; color: #222; }
+header.site, footer.site { font-size: .9rem; padding: .75rem 0; color: #555; }
+header.site { border-bottom: 1px solid #ddd; }
+footer.site { border-top: 1px solid #ddd; margin-top: 3rem; }
+a { color: #1a4d8f; }
+h1 { margin: 1rem 0 .25rem; }
+.types, .iri { color: #555; margin: .25rem 0; }
+.iri code { font-size: .85rem; }
+nav.seq { display: flex; justify-content: space-between; margin: 1rem 0; font-size: .95rem; }
+table.props { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+table.props th, table.props td { text-align: left; vertical-align: top; padding: .4rem .5rem; border-top: 1px solid #eee; }
+table.props th { width: 14rem; font-weight: normal; color: #444; }
+table.props th code { display: block; font-size: .75rem; color: #888; }
+td ul, td ol { margin: 0; padding-left: 1.25rem; }
+td ul.single { list-style: none; padding: 0; }
+a.ext::after { content: " ↗"; font-size: .8em; }
+details summary { cursor: pointer; color: #555; }
+.formats { font-size: .9rem; }
+</style>
+</head>
+<body>
+<header class="site">
+  <a href="{{ origin }}/">Scholastic Commentaries and Texts Archive</a>
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+<footer class="site">
+  {% block footer %}{% endblock %}
+  <p>Data from the SCTA resource API. <a href="https://scta.info">scta.info</a></p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Catalogue{% endblock %}
+{% block main %}
+<h1>SCTA catalogue</h1>
+<p>Every SCTA resource has a page at <code>/resource/&lt;id&gt;</code>. Some places to start:</p>
+<ul>
+  <li><a href="{{ origin }}/resource/sententiae">Commentaries on the Sentences</a> (a work group)</li>
+  <li><a href="{{ origin }}/resource/plaoulcommentary">Peter Plaoul, Sentences Commentary</a> (an expression)</li>
+  <li><a href="{{ origin }}/resource/peter-plaoul">Peter Plaoul</a> (a person)</li>
+  <li><a href="{{ origin }}/resource/reims">Reims</a> (a codex)</li>
+</ul>
+{% endblock %}

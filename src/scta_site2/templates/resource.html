@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% macro value(v) -%}
+{% if v.href and v.external %}<a class="ext" href="{{ v.href }}" rel="noopener">{{ v.label }}</a>
+{%- elif v.href %}<a href="{{ v.href }}">{{ v.label }}</a>
+{%- elif v.term %}<code>{{ v.label }}</code>
+{%- elif v.lang %}<span lang="{{ v.lang }}">{{ v.label }}</span>
+{%- else %}{{ v.label }}{% endif %}
+{%- endmacro %}
+
+{% macro row(r) -%}
+<tr id="p-{{ r.key|replace(':', '-') }}">
+  <th scope="row">{{ r.label }}<code>{{ r.key }}</code></th>
+  <td>
+  {%- if r.values|length == 1 and not r.ordered %}
+    {{ value(r.values[0]) }}
+  {%- else %}
+    {%- set tag = 'ol' if r.ordered else 'ul' %}
+    {%- if r.collapsed %}<details><summary>{{ r.values|length }} values</summary>{% endif %}
+    <{{ tag }}>
+    {%- for v in r.values %}
+      <li>{{ value(v) }}</li>
+    {%- endfor %}
+    </{{ tag }}>
+    {%- if r.collapsed %}</details>{% endif %}
+  {%- endif %}
+  </td>
+</tr>
+{%- endmacro %}
+
+{% block title %}{{ page.title }}{% endblock %}
+
+{% block head %}
+<link rel="canonical" href="{{ canonical }}">
+{%- if page.description %}
+<meta name="description" content="{{ page.description }}">
+{%- endif %}
+{%- for media, label, url in alternates %}
+<link rel="alternate" type="{{ media }}" href="{{ url }}" title="{{ label }}">
+{%- endfor %}
+<script type="application/ld+json">{{ jsonld }}</script>
+{% endblock %}
+
+{% block main %}
+<article>
+<h1>{{ page.title }}</h1>
+<p class="types">{% for t in page.types %}{{ t.label }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+<p class="iri"><code>{{ page.iri }}</code></p>
+
+{% if page.previous or page.next %}
+<nav class="seq">
+  <span>{% for v in page.previous %}← {{ value(v) }}{% endfor %}</span>
+  <span>{% for v in page.next %}{{ value(v) }} →{% endfor %}</span>
+</nav>
+{% endif %}
+
+<table class="props">
+{%- for r in page.important %}
+{{ row(r) }}
+{%- endfor %}
+</table>
+
+{% if works is not none %}
+<section id="works">
+<h2>Expressions by this author</h2>
+{% if works.error %}
+<p>The list of expressions could not be loaded.</p>
+{% elif not works.entries %}
+<p>None found.</p>
+{% else %}
+<p class="types">Every expression with this person as author, parts of works included.</p>
+<ol start="{{ works.offset + 1 }}">
+{%- for v in works.entries %}
+  <li>{{ value(v) }}</li>
+{%- endfor %}
+</ol>
+<nav class="seq">
+  <span>{% if works.prev %}<a href="{{ works.prev }}" rel="prev">← Previous</a>{% endif %}</span>
+  <span>{% if works.next %}<a href="{{ works.next }}" rel="next">Next →</a>{% endif %}</span>
+</nav>
+{% endif %}
+</section>
+{% endif %}
+
+{% if page.other %}
+<h2>All other properties</h2>
+<table class="props">
+{%- for r in page.other %}
+{{ row(r) }}
+{%- endfor %}
+</table>
+{% endif %}
+</article>
+{% endblock %}
+
+{% block footer %}
+<p class="formats">This description as data:
+{%- for media, label, url in alternates %}
+  <a href="{{ url }}" type="{{ media }}">{{ label }}</a>{% if not loop.last %} ·{% endif %}
+{%- endfor %}
+</p>
+{% endblock %}
