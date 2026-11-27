@@ -1,4 +1,4 @@
-# scta-site2
+# scta-catalogue
 
 The server-rendered HTML catalogue of SCTA resources. Read `README.md` first, and `../CLAUDE.md` for the
 ecosystem map and `../REDESIGN.md` for the decisions behind it.
@@ -20,11 +20,11 @@ ecosystem map and `../REDESIGN.md` for the decisions behind it.
 
 ## Layout
 
-- `src/scta_site2/api.py`: the API client (NotFound / Unreachable / ApiError).
-- `src/scta_site2/view.py`: JSON-LD → what the template shows (property order, labels, links).
-- `src/scta_site2/app.py`: routes, origin handling, error pages.
-- `src/scta_site2/templates/`: Jinja2.
+- `src/scta_catalogue/api.py`: the API client (NotFound / Unreachable / ApiError).
+- `src/scta_catalogue/view.py`: JSON-LD → what the template shows (property order, labels, links).
+- `src/scta_catalogue/app.py`: routes, origin handling, error pages.
+- `src/scta_catalogue/templates/`: Jinja2.
 - `tests/`: pytest; scta-api is mocked with `httpx.MockTransport` serving `tests/fixtures/`.
 
-Run on port 8020 (`scta-site2` in `../.claude/launch.json`); scta-api is on 8010. `.venv/bin/pytest` for tests.
+Run on port 8020 (`scta-catalogue` in `../.claude/launch.json`); scta-api is on 8010. `.venv/bin/pytest` for tests.
 Git: local repo, no remote; don't push.

@@ -1,4 +1,6 @@
-# scta-site2
+# scta-catalogue
+
+(Started as scta-site2; renamed 2026-11-27: this app is the human-facing catalogue, while "the site" is scta.info as a whole, assembled from several apps by Traefik routes.)
 
 The server-rendered HTML catalogue of SCTA resources: one page per resource at `/resource/{id}`
 (`lectio1`, `lectio1/critical/transcription`, `peter-plaoul`, `reims/1r`, …).
@@ -36,10 +38,10 @@ Only `/resource/...` is proxied, so a page can't load assets from this app: the 
 ```bash
 python3.13 -m venv .venv
 .venv/bin/pip install -e '.[dev]'
-.venv/bin/uvicorn scta_site2.app:app --app-dir src --reload --port 8020
+.venv/bin/uvicorn scta_catalogue.app:app --app-dir src --reload --port 8020
 ```
 
-Or the `scta-site2` configuration in `../.claude/launch.json`. Then open http://localhost:8020/resource/lectio1.
+Or the `scta-catalogue` configuration in `../.claude/launch.json`. Then open http://localhost:8020/resource/lectio1.
 
 Settings (environment):
 

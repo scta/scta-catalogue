@@ -1,4 +1,4 @@
-"""scta-site2: the server-rendered HTML catalogue of SCTA resources.
+"""scta-catalogue: the server-rendered HTML catalogue of SCTA resources.
 
 Every page is built from the scta-api resource API over HTTP (config.API_ORIGIN); no SPARQL here.
 """
@@ -52,7 +52,7 @@ def create_app(transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
             app.state.client = client
             yield
 
-    app = FastAPI(title="scta-site2", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="scta-catalogue", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
     def render(request: Request, name: str, status: int = 200, **ctx) -> HTMLResponse:
         origin = public_origin(request)

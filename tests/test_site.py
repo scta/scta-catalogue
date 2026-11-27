@@ -1,4 +1,4 @@
-"""scta-site2 against a mocked scta-api that serves the contract's example responses (tests/fixtures)."""
+"""scta-catalogue against a mocked scta-api that serves the contract's example responses (tests/fixtures)."""
 import json
 import re
 from pathlib import Path
@@ -7,8 +7,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from scta_site2 import config, view
-from scta_site2.app import create_app
+from scta_catalogue import config, view
+from scta_catalogue.app import create_app
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
