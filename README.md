@@ -112,4 +112,7 @@ API 404 (or 400) → 404 page. API unreachable → 503 page. Any other API error
 ## Later
 
 Caching per nightly build; pre-building the top tier (work groups, authors, expressions) with a sitemap;
-reading order of parts (needs the API, see the notes).
+an author's top-level works on person pages (needs the API, see the notes).
+
+Parts are shown in reading order and with their authors (from the facts the API adds to linked resources),
+and `/resource/{id}?view=concise` is the data view: the resource's own predicates and objects as a table.
