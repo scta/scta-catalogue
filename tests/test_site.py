@@ -355,3 +355,11 @@ def test_landing_page(client):
     assert 'id="viewers"' in html and 'id="data"' in html
     for asset in re.findall(r'http://testserver(/assets/[^"\)]+)', html):
         assert client.get(asset).status_code == 200, asset
+
+
+def test_health_does_not_call_the_api():
+    def no_api(request):
+        raise AssertionError("health must not call scta-api")
+    with make_client(no_api) as c:
+        r = c.get("/health")
+    assert r.status_code == 200 and r.json()["ok"] is True

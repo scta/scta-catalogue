@@ -71,6 +71,11 @@ def create_app(transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
         return render(request, "error.html", status, error_status=status, heading=heading, message=message,
                       the_id=the_id)
 
+    @app.get("/health")
+    async def health(request: Request):
+        """For the Nomad health check: the app is up. Doesn't call scta-api (its own check covers it)."""
+        return {"ok": True, "api": config.API_ORIGIN}
+
     @app.get("/", response_class=HTMLResponse)
     async def home(request: Request):
         return render(request, "home.html", api_origin=api_public_origin(request))
