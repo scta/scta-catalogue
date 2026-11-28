@@ -41,62 +41,140 @@
 <script type="application/ld+json">{{ jsonld }}</script>
 {% endblock %}
 
-{% block main %}
-<article>
-<h1>{{ page.title }}</h1>
-<p class="types">{% for t in page.types %}{{ t.label }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
-<p class="iri"><code>{{ page.iri }}</code></p>
-
-{% if page.previous or page.next %}
-<nav class="seq">
-  <span>{% for v in page.previous %}← {{ value(v) }}{% endfor %}</span>
-  <span>{% for v in page.next %}{{ value(v) }} →{% endfor %}</span>
-</nav>
-{% endif %}
-
-<table class="props">
-{%- for r in page.important %}
-{{ row(r) }}
-{%- endfor %}
-</table>
-
-{% if works is not none %}
-<section id="works">
-<h2>Expressions by this author</h2>
-{% if works.error %}
-<p>The list of expressions could not be loaded.</p>
-{% elif not works.entries %}
-<p>None found.</p>
-{% else %}
-<p class="types">Every expression with this person as author, parts of works included.</p>
-<ol start="{{ works.offset + 1 }}">
-{%- for v in works.entries %}
-  <li>{{ value(v) }}</li>
-{%- endfor %}
-</ol>
-<nav class="seq">
-  <span>{% if works.prev %}<a href="{{ works.prev }}" rel="prev">← Previous</a>{% endif %}</span>
-  <span>{% if works.next %}<a href="{{ works.next }}" rel="next">Next →</a>{% endif %}</span>
-</nav>
-{% endif %}
-</section>
-{% endif %}
-
-{% if page.other %}
-<h2>All other properties</h2>
-<table class="props">
-{%- for r in page.other %}
-{{ row(r) }}
-{%- endfor %}
-</table>
-{% endif %}
-</article>
+{% block style %}
+.res-mast { background: var(--scta-parchment); border-bottom: 1px solid var(--scta-rule); padding: 2rem 0 1.6rem; }
+.res-trail { list-style: none; display: flex; flex-wrap: wrap; gap: .2rem .5rem; margin: 0 0 1.1rem; padding: 0; font: .85rem/1.4 var(--scta-sans); color: var(--scta-muted); }
+.res-trail li + li::before { content: "›"; margin-right: .5rem; color: var(--scta-muted); }
+.res-trail a { color: var(--scta-muted); }
+.res-trail a:hover { color: var(--scta-lapis); }
+.res-by { font-size: 1.15rem; margin: 0 0 .4rem; }
+.res-by a { color: var(--scta-ink); }
+.res-desc { color: var(--scta-muted); max-width: 48rem; margin: .2rem 0 .9rem; }
+.res-uri { font: .8rem/1.4 var(--scta-mono); color: var(--scta-muted); margin: 0; word-break: break-all; }
+.res-pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--scta-rule); font: .9rem/1.4 var(--scta-sans); }
+.res-pager span:last-child { text-align: right; margin-left: auto; }
+.res-pager small { display: block; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--scta-muted); margin-bottom: .15rem; }
+.res-body { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 2.5rem; align-items: start; padding-top: 2rem; }
+.res-body h2:first-child { margin-top: 0; }
+.res-aside { display: grid; gap: 1.25rem; position: sticky; top: 1rem; }
+.res-viewer { display: block; padding: .8rem 0; border-top: 1px solid var(--scta-rule); text-decoration: none; color: var(--scta-text); }
+.res-viewer:first-child { border-top: 0; }
+.res-viewer strong { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font: 600 .95rem/1.3 var(--scta-sans); color: var(--scta-ink); }
+.res-viewer strong span { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--scta-rubric); white-space: nowrap; }
+.res-viewer p { margin: .25rem 0 0; font-size: .88rem; line-height: 1.45; color: var(--scta-muted); }
+.res-viewer:hover strong { color: var(--scta-lapis); }
+.res-formats { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.res-formats a { display: inline-block; font: 500 .78rem/1 var(--scta-sans); padding: .45rem .6rem; border: 1px solid var(--scta-rule); border-radius: var(--scta-radius); text-decoration: none; background: var(--scta-paper); }
+.res-formats a:hover { border-color: var(--scta-lapis); }
+.res-note { font: .82rem/1.5 var(--scta-sans); color: var(--scta-muted); margin: .7rem 0 0; }
+.res-section { background: #fff; border: 1px solid var(--scta-rule); border-radius: var(--scta-radius); padding: .4rem .4rem; margin-bottom: 1rem; }
+.res-works ol { columns: 2 16rem; column-gap: 2rem; padding-left: 1.6rem; }
+.res-works li { break-inside: avoid; margin-bottom: .2rem; }
+@media (max-width: 60rem) { .res-body { grid-template-columns: 1fr; } .res-aside { position: static; order: -1; } }
 {% endblock %}
 
-{% block footer %}
-<p class="formats">This description as data:
-{%- for media, label, url in alternates %}
-  <a href="{{ url }}" type="{{ media }}">{{ label }}</a>{% if not loop.last %} ·{% endif %}
-{%- endfor %}
-</p>
+{% block main %}
+<article>
+<header class="res-mast">
+  <div class="scta-wrap">
+    {% if page.trail %}
+    <nav aria-label="Part of">
+      <ol class="res-trail">
+      {%- for v in page.trail %}
+        <li>{{ value(v) }}</li>
+      {%- endfor %}
+      </ol>
+    </nav>
+    {% endif %}
+    <p class="scta-eyebrow">{{ page.kind }}</p>
+    <h1>{{ page.title }}</h1>
+    {% if page.authors %}
+    <p class="res-by">by {% for v in page.authors %}{{ value(v) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    {% endif %}
+    {% if page.description %}<p class="res-desc">{{ page.description }}</p>{% endif %}
+    <p class="res-uri">{{ page.iri }}</p>
+
+    {% if page.previous or page.next %}
+    <nav class="res-pager" aria-label="Sequence">
+      <span>{% for v in page.previous %}<small>Previous</small>← {{ value(v) }}{% endfor %}</span>
+      <span>{% for v in page.next %}<small>Next</small>{{ value(v) }} →{% endfor %}</span>
+    </nav>
+    {% endif %}
+  </div>
+</header>
+
+<div class="scta-wrap res-body">
+  <div>
+    <h2>Overview</h2>
+    <div class="res-section">
+      <table class="scta-props">
+      {%- for r in page.important %}
+      {{ row(r) }}
+      {%- endfor %}
+      </table>
+    </div>
+
+    {% if works is not none %}
+    <section id="works" class="res-works">
+    <h2>Expressions by this author</h2>
+    {% if works.error %}
+    <p>The list of expressions could not be loaded.</p>
+    {% elif not works.entries %}
+    <p>None found.</p>
+    {% else %}
+    <p class="scta-muted">Every expression with this person as author, parts of works included.</p>
+    <ol start="{{ works.offset + 1 }}">
+    {%- for v in works.entries %}
+      <li>{{ value(v) }}</li>
+    {%- endfor %}
+    </ol>
+    <nav class="res-pager" aria-label="Pages of expressions">
+      <span>{% if works.prev %}<a href="{{ works.prev }}" rel="prev">← Previous</a>{% endif %}</span>
+      <span>{% if works.next %}<a href="{{ works.next }}" rel="next">Next →</a>{% endif %}</span>
+    </nav>
+    {% endif %}
+    </section>
+    {% endif %}
+
+    {% if page.other %}
+    <h2>All other properties</h2>
+    <div class="res-section">
+      <table class="scta-props">
+      {%- for r in page.other %}
+      {{ row(r) }}
+      {%- endfor %}
+      </table>
+    </div>
+    {% endif %}
+  </div>
+
+  <aside class="res-aside">
+    {% if viewer_links %}
+    <section class="scta-panel" id="viewers">
+      <h2>View this {{ page.types[0].label|lower if page.types else "resource" }}</h2>
+      <div class="scta-panel-body">
+      {%- for link in viewer_links %}
+        <a class="res-viewer" href="{{ link.url }}" rel="noopener" data-viewer="{{ link.viewer.key }}">
+          <strong>{{ link.viewer.name }} <span>{{ link.viewer.action }} ↗</span></strong>
+          <p>{{ link.viewer.summary }}</p>
+        </a>
+      {%- endfor %}
+      </div>
+    </section>
+    {% endif %}
+    <section class="scta-panel" id="data">
+      <h2>Data</h2>
+      <div class="scta-panel-body">
+        <p class="res-note">This description in RDF, from the SCTA resource API:</p>
+        <ul class="res-formats">
+        {%- for media, label, url in alternates %}
+          <li><a href="{{ url }}" type="{{ media }}">{{ label }}</a></li>
+        {%- endfor %}
+        </ul>
+        <p class="res-note">The URI <code>{{ page.iri }}</code> also answers with RDF when asked for it.</p>
+      </div>
+    </section>
+  </aside>
+</div>
+</article>
 {% endblock %}

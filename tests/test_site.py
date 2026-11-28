@@ -32,8 +32,17 @@ def fixture(name: str) -> dict:
     return json.loads((FIXTURES / name).read_text())
 
 
+READER_SITEMAP = "\n".join([
+    "https://reader.lombardpress.org/text/plaoulcommentary",
+    "https://reader.lombardpress.org/text/plaoulcommentary/lectio1",
+])
+
+
 def api_handler(request: httpx.Request) -> httpx.Response:
     path = request.url.path
+    if request.url.host == "reader.lombardpress.org":
+        assert path == "/sitemap.txt"
+        return httpx.Response(200, text=READER_SITEMAP)
     if path.startswith(RES):
         the_id = path[len(RES):]
         if the_id in RESOURCES:
@@ -139,7 +148,7 @@ def test_untitled_link_falls_back_to_id(client):
 
 def test_bare_namespace_is_not_linked(client):
     html = client.get("/resource/l1-cpspfs").text
-    assert "<span>← Liber 1</span>" in html
+    assert "<small>Previous</small>← Liber 1</span>" in html
     assert 'href="http://scta.info/resource/"' not in html
 
 
@@ -225,3 +234,80 @@ def test_script_breakout_is_escaped():
 def test_home(client):
     r = client.get("/")
     assert r.status_code == 200 and 'href="http://testserver/resource/sententiae"' in r.text
+
+
+# ---- viewers ----
+
+def viewer_hrefs(html: str) -> dict[str, str]:
+    return dict((k, v) for v, k in re.findall(r'class="res-viewer" href="([^"]+)" rel="noopener" data-viewer="([^"]+)"', html))
+
+
+def test_viewers_for_an_item(client):
+    links = viewer_hrefs(client.get("/resource/lectio1").text)
+    assert links == {
+        "reader": "https://reader.lombardpress.org/text/plaoulcommentary/lectio1",
+        "reading-room": "https://scta.lombardpress.org/res?resourceid=http://scta.info/resource/lectio1",
+        "mirador": "https://mirador.scta.info/?resourceid=lectio1",
+    }
+
+
+def test_viewers_for_top_level_and_paragraph(client):
+    top = viewer_hrefs(client.get("/resource/plaoulcommentary").text)
+    assert top["reader"] == "https://reader.lombardpress.org/text/plaoulcommentary"
+    para = viewer_hrefs(client.get("/resource/l1-cpspfs").text)
+    assert para["reader"] == "https://reader.lombardpress.org/text/plaoulcommentary/lectio1#l1-cpspfs"
+
+
+def test_viewers_by_type(client):
+    assert set(viewer_hrefs(client.get("/resource/peter-plaoul").text)) == {"reading-room"}
+    assert set(viewer_hrefs(client.get("/resource/sententiae").text)) == {"reading-room", "mirador"}
+    assert set(viewer_hrefs(client.get("/resource/reims/1r").text)) == {"reading-room"}
+    # Mirador takes only the last segment of an id, so manifestations don't get it
+    assert set(viewer_hrefs(client.get("/resource/lectio1/critical").text)) == {"reading-room"}
+
+
+def test_reader_link_hidden_when_not_in_its_sitemap():
+    def handler(request):
+        if request.url.host == "reader.lombardpress.org":
+            return httpx.Response(200, text="https://reader.lombardpress.org/text/other")
+        return api_handler(request)
+    with make_client(handler) as c:
+        assert "reader" not in viewer_hrefs(c.get("/resource/lectio1").text)
+
+
+def test_reader_link_shown_when_sitemap_unavailable():
+    def handler(request):
+        if request.url.host == "reader.lombardpress.org":
+            raise httpx.ConnectError("down", request=request)
+        return api_handler(request)
+    with make_client(handler) as c:
+        assert "reader" in viewer_hrefs(c.get("/resource/lectio1").text)
+
+
+# ---- theme, landing ----
+
+def test_masthead(client):
+    html = client.get("/resource/lectio1").text
+    assert '<p class="scta-eyebrow">Expression · Item</p>' in html
+    assert 'by <a href="http://testserver/resource/peter-plaoul">Peter Plaoul</a>' in html
+    trail = html[html.index('class="res-trail"'):html.index("</ol>", html.index('class="res-trail"'))]
+    assert re.findall(r">([^<]+)</a>", trail) == ["Sentences Commentary", "de Fide"]
+    top = client.get("/resource/plaoulcommentary").text
+    assert '<p class="scta-eyebrow">Expression · Top level</p>' in top
+    assert "No Description Available" not in top.split("<main")[1].split("All other properties")[0]
+
+
+def test_theme_is_inline_and_header_shared(client):
+    html = client.get("/resource/lectio1").text
+    assert "--scta-rubric" in html  # the theme, inlined
+    assert "/assets/" not in html  # a proxied resource page must not need this app's assets
+    assert 'href="http://testserver/resource/scta"' in html  # nav from site.json, on the public origin
+    assert client.get("/theme/scta-theme.css").headers["content-type"].startswith("text/css")
+    assert client.get("/theme/site.json").json()["name"] == "SCTA"
+
+
+def test_landing_page(client):
+    html = client.get("/").text
+    assert 'id="viewers"' in html and 'id="data"' in html
+    for asset in re.findall(r'http://testserver(/assets/[^"\)]+)', html):
+        assert client.get(asset).status_code == 200, asset

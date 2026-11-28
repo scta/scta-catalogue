@@ -55,6 +55,16 @@ LABELS = {
 # Shown as a navigation bar, not in the table.
 NAV = ("sctap:previous", "sctap:next")
 
+STRUCTURE_LABELS = {
+    "structureCollection": "Collection",
+    "structureItem": "Item",
+    "structureBlock": "Paragraph",
+    "structureElement": "Element",
+}
+
+# Placeholder text in the data that shouldn't be shown as a description.
+NO_DESCRIPTION = {"No Description Available", ""}
+
 # Lists longer than this are collapsed in a <details> (still in the HTML, so crawlers see them).
 COLLAPSE_AFTER = 25
 
@@ -92,6 +102,9 @@ class Page:
     next: list[Value] = field(default_factory=list)
     description: str | None = None
     type_keys: list[str] = field(default_factory=list)  # the compact @type values
+    kind: str = ""  # "Expression · Item": type and structure, for the masthead
+    authors: list[Value] = field(default_factory=list)
+    trail: list[Value] = field(default_factory=list)  # top-level expression, then the direct parent
 
     def has_type(self, compact: str) -> bool:
         return compact in self.type_keys
@@ -191,10 +204,30 @@ def build(data: dict, resource_href) -> Page:
         types=[Value(humanize(t)) for t in types],
         type_keys=list(types),
     )
-    desc = data.get("dc:description") or data.get("sctap:longTitle")
-    if desc:
-        d = desc[0] if isinstance(desc, list) else desc
-        page.description = d.get("@value") if isinstance(d, dict) else str(d)
+    for key in ("dc:description", "sctap:longTitle"):
+        for d in data.get(key, []):
+            text = (d.get("@value") if isinstance(d, dict) else str(d)) or ""
+            if text.strip() not in NO_DESCRIPTION and text.strip() != page.title:
+                page.description = text.strip()
+                break
+        if page.description:
+            break
+
+    structure = [scta_id(v.get("@id", "")) for v in data.get("sctap:structureType", []) if isinstance(v, dict)]
+    level = data.get("sctap:level", [])
+    top = data.get("sctap:isPartOfTopLevelExpression", [])
+    kind = [humanize(t) for t in types]
+    if "sctar:expression" in types and not top and level[:1] == ["1"]:
+        kind.append("Top level")
+    elif structure and structure[0] in STRUCTURE_LABELS:
+        kind.append(STRUCTURE_LABELS[structure[0]])
+    page.kind = " · ".join(kind)
+    page.authors = _values(data.get("role:AUT", []), resource_href)
+    trail = _values(top, resource_href)
+    for parent in _values(data.get("dcterms:isPartOf", []), resource_href):
+        if all(parent.href != t.href for t in trail):
+            trail.append(parent)
+    page.trail = trail
 
     for key in NAV:
         setattr(page, key.split(":")[1], _values(data.get(key, []), resource_href))
@@ -206,6 +239,8 @@ def build(data: dict, resource_href) -> Page:
         if key == "dcterms:hasPart" and isinstance(vals, list):
             vals = order_parts(vals)
         values = _values(vals, resource_href)
+        if key == "dc:description":
+            values = [v for v in values if v.label.strip() not in NO_DESCRIPTION]
         if values:
             rows[key] = Row(key, humanize(key), values, ordered=key == "dcterms:hasPart")
     page.important = [rows.pop(k) for k in IMPORTANT if k in rows]

@@ -1,0 +1,36 @@
+{
+  "_comment": "The header and footer of every scta.info app. Paths starting with / are on the site's public origin; anything else is a full URL. Share this file with the other apps (docs) together with scta-theme.css.",
+  "name": "SCTA",
+  "full_name": "Scholastic Commentaries and Texts Archive",
+  "tagline": "Connecting and freely distributing the intellectual history of the scholastic tradition.",
+  "established": "2011",
+  "nav": [
+    {"label": "Browse", "href": "/resource/scta"},
+    {"label": "Viewers", "href": "/#viewers"},
+    {"label": "Data & APIs", "href": "/#data"},
+    {"label": "Docs", "href": "https://community.scta.info/pages/docs"},
+    {"label": "Community", "href": "https://community.scta.info"},
+    {"label": "Donate", "href": "https://secure.qgiv.com/for/givescta/", "cta": true}
+  ],
+  "footer": [
+    {"title": "Explore", "links": [
+      {"label": "Browse the archive", "href": "/resource/scta"},
+      {"label": "Commentaries on the Sentences", "href": "/resource/sententiae"},
+      {"label": "LombardPress Reader", "href": "https://reader.lombardpress.org"},
+      {"label": "SCTA Reading Room", "href": "https://scta.lombardpress.org"},
+      {"label": "Mirador viewer", "href": "https://mirador.scta.info"}
+    ]},
+    {"title": "Data", "links": [
+      {"label": "Resource API", "href": "/api/resource/v1/"},
+      {"label": "SPARQL endpoint", "href": "https://sparql.scta.info"},
+      {"label": "IIIF collection", "href": "https://scta.info/iiif/scta/collection"},
+      {"label": "Texts on GitHub", "href": "https://github.com/scta-texts"}
+    ]},
+    {"title": "Community", "links": [
+      {"label": "Community site", "href": "https://community.scta.info"},
+      {"label": "Documentation", "href": "https://community.scta.info/pages/docs"},
+      {"label": "LombardPress Schema", "href": "http://lombardpress.org/schema/docs"},
+      {"label": "Why donate?", "href": "https://community.scta.info/donate"}
+    ]}
+  ]
+}

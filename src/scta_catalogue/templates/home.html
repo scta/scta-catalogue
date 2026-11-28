@@ -1,12 +1,189 @@
 {% extends "base.html" %}
-{% block title %}Catalogue{% endblock %}
+{% block title %}{{ site.full_name }}{% endblock %}
+{% block head %}
+<meta name="description" content="The Scholastic Commentaries and Texts Archive: an open, linked-data archive of scholastic texts, their manuscripts and editions, with APIs and viewers built on it.">
+<link rel="canonical" href="{{ origin }}/">
+{% endblock %}
+
+{% block style %}
+.hero { position: relative; color: #fff; background: var(--scta-ink); overflow: hidden; }
+.hero::before {
+  content: ""; position: absolute; inset: 0;
+  background: url("{{ origin }}/assets/manuscript.jpg") center 30% / cover no-repeat;
+  opacity: .42; filter: sepia(.25) contrast(1.05);
+}
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(18 20 23 / .92) 0%, rgb(18 20 23 / .55) 55%, rgb(18 20 23 / .25) 100%); }
+.hero .scta-wrap { position: relative; z-index: 1; padding-top: clamp(4rem, 9vw, 7.5rem); padding-bottom: clamp(4rem, 9vw, 7rem); }
+.hero h1 { color: #fff; font-size: clamp(2.2rem, 1.5rem + 3vw, 3.6rem); max-width: 40rem; margin: 1.4rem 0 1rem; }
+.hero p.lede { font-size: clamp(1.05rem, 1rem + .4vw, 1.3rem); color: var(--scta-on-dark); max-width: 36rem; margin: 0 0 2rem; }
+.hero .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2.5rem; }
+.split p { margin: 0 0 1rem; }
+.audience h3 { margin-top: 0; }
+.steps { counter-reset: step; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 2rem; list-style: none; padding: 0; margin: 0; }
+.steps li { counter-increment: step; border-top: 2px solid rgb(255 255 255 / .18); padding-top: 1.1rem; }
+.steps li::before { content: "0" counter(step); display: block; font: 600 .78rem/1 var(--scta-sans); letter-spacing: .2em; color: #e0a39c; margin-bottom: .8rem; }
+.steps h3 { margin: 0 0 .5rem; }
+.steps p { margin: 0; color: var(--scta-on-dark-muted); font-size: .98rem; }
+.quote { font-size: clamp(1.25rem, 1.1rem + .7vw, 1.65rem); line-height: 1.45; max-width: 46rem; margin: 0; color: var(--scta-ink); }
+.quote + p { max-width: 46rem; color: var(--scta-muted); }
+.datalist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; list-style: none; padding: 0; margin: 0; }
+.datalist a { display: block; height: 100%; padding: 1rem 1.1rem; border: 1px solid var(--scta-rule); border-radius: var(--scta-radius); background: #fff; text-decoration: none; color: var(--scta-text); }
+.datalist a:hover { border-color: var(--scta-lapis); }
+.datalist strong { display: block; font: 600 .95rem/1.3 var(--scta-sans); color: var(--scta-ink); margin-bottom: .3rem; }
+.datalist span { font-size: .92rem; color: var(--scta-muted); }
+.datalist code { display: block; margin-top: .5rem; color: var(--scta-lapis); font-size: .78rem; word-break: break-all; }
+{% endblock %}
+
 {% block main %}
-<h1>SCTA catalogue</h1>
-<p>Every SCTA resource has a page at <code>/resource/&lt;id&gt;</code>. Some places to start:</p>
-<ul>
-  <li><a href="{{ origin }}/resource/sententiae">Commentaries on the Sentences</a> (a work group)</li>
-  <li><a href="{{ origin }}/resource/plaoulcommentary">Peter Plaoul, Sentences Commentary</a> (an expression)</li>
-  <li><a href="{{ origin }}/resource/peter-plaoul">Peter Plaoul</a> (a person)</li>
-  <li><a href="{{ origin }}/resource/reims">Reims</a> (a codex)</li>
-</ul>
+<section class="hero">
+  <div class="scta-wrap">
+    <span class="scta-band">Scholastic Commentaries and Texts Archive</span>
+    <h1>The intellectual history of the scholastic tradition, connected and free.</h1>
+    <p class="lede">The SCTA is a community and a web service: an open archive of scholastic texts, the manuscripts that carry them, and the editions made from them, published as linked data for anyone to read, study and reuse.</p>
+    <div class="actions">
+      <a class="scta-btn scta-btn--primary" href="{{ origin }}/resource/scta">Browse the archive</a>
+      <a class="scta-btn scta-btn--light" href="#viewers">Read the texts</a>
+      <a class="scta-btn scta-btn--light" href="#data">Use the data</a>
+    </div>
+  </div>
+</section>
+
+<section class="scta-section">
+  <div class="scta-wrap">
+    <div class="scta-section-head">
+      <p class="scta-eyebrow">Start exploring</p>
+      <h2>Browse the catalogue</h2>
+      <p class="scta-lede">Every work, author, manuscript and edition in the archive has a page, and a permanent URI.</p>
+    </div>
+    <div class="scta-grid">
+      <a class="scta-card" href="{{ origin }}/resource/scta">
+        <h3>The whole archive</h3>
+        <p>Every work group and the hundreds of texts they contain.</p>
+        <span class="scta-card-meta">Work groups</span>
+      </a>
+      <a class="scta-card" href="{{ origin }}/resource/sententiae">
+        <h3>Commentaries on the Sentences</h3>
+        <p>The commentary tradition on Peter Lombard's <em>Sentences</em>, the backbone of scholastic theology.</p>
+        <span class="scta-card-meta">Work group</span>
+      </a>
+      <a class="scta-card" href="{{ origin }}/resource/plaoulcommentary">
+        <h3>Peter Plaoul, Sentences Commentary</h3>
+        <p>A fully structured text: books, lectures and paragraphs, with its manuscript witnesses.</p>
+        <span class="scta-card-meta">Expression</span>
+      </a>
+      <a class="scta-card" href="{{ origin }}/resource/reims">
+        <h3>Reims manuscript</h3>
+        <p>A codex, folio by folio, each surface linked to the text it carries.</p>
+        <span class="scta-card-meta">Codex</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="scta-section scta-section--parchment">
+  <div class="scta-wrap split">
+    <div class="audience">
+      <p class="scta-eyebrow">For editors and translators</p>
+      <h3>Your work has a place in the SCTA</h3>
+      <p>Whether you are preparing a critical edition, a diplomatic edition or a translation, work with the SCTA community to have your text peer reviewed, published and disseminated, without the closed workflow of proprietary publishers.</p>
+      <a href="https://community.scta.info">Join the community</a>
+    </div>
+    <div class="audience">
+      <p class="scta-eyebrow">For digital humanists</p>
+      <h3>Don't recreate data</h3>
+      <p>Working on corpus analysis or natural language processing? Use the SPARQL endpoint and the APIs to build applications on, and analyse, one of the largest digital archives of scholastic Latin in the world.</p>
+      <a href="#data">See the data services</a>
+    </div>
+  </div>
+</section>
+
+<section class="scta-section">
+  <div class="scta-wrap">
+    <div class="scta-section-head">
+      <p class="scta-eyebrow">Why it matters</p>
+      <h2>Breaking down the silos</h2>
+    </div>
+    <p class="quote">The scholastic corpus, nearly seven centuries of philosophy and theology, is too large for any one scholar to read, yet every argument in it depends on the whole.</p>
+    <p>Editions scattered across publishers, in proprietary and incompatible formats, make each new edition redundant work and make connected analysis impossible. The SCTA aggregates the contributions of editors everywhere into one organized, navigable network.</p>
+  </div>
+</section>
+
+<section class="scta-section scta-section--dark">
+  <div class="scta-wrap">
+    <div class="scta-section-head">
+      <p class="scta-eyebrow">How it works</p>
+      <h2>From shared standards to a global graph</h2>
+    </div>
+    <ol class="steps">
+      <li>
+        <h3>Common standards</h3>
+        <p>The community adopts and publishes encoding guidelines for scholastic texts, such as the <a href="http://lombardpress.org/schema/docs">LombardPress Schema</a>, a customization of the <a href="http://tei-c.org">TEI</a>.</p>
+      </li>
+      <li>
+        <h3>One network</h3>
+        <p>A nightly build crawls this interoperable data into a graph that connects texts, their parts, manuscripts, people and citations, and links out to other datasets.</p>
+      </li>
+      <li>
+        <h3>Open APIs</h3>
+        <p>The graph is published through documented APIs (SPARQL, IIIF, the resource API) so that any application can reuse it.</p>
+      </li>
+      <li>
+        <h3>Many viewers</h3>
+        <p>Independent applications read, print and compare the texts, each suited to a different kind of research.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="scta-section" id="viewers">
+  <div class="scta-wrap">
+    <div class="scta-section-head">
+      <p class="scta-eyebrow">Viewers</p>
+      <h2>Read and study the texts</h2>
+      <p class="scta-lede">The SCTA is the data; these applications display it. Every catalogue page links to the viewers that can show that resource.</p>
+    </div>
+    <div class="scta-grid">
+    {%- for v in viewers %}
+      <a class="scta-card" href="{{ v.home }}" rel="noopener">
+        {%- if v.image %}
+        <div class="scta-card-img"><img src="{{ origin }}/assets/{{ v.image }}" alt="" loading="lazy"></div>
+        {%- endif %}
+        <h3>{{ v.name }}</h3>
+        <p>{{ v.summary }}</p>
+        <span class="scta-card-meta">{{ v.action }} ↗</span>
+      </a>
+    {%- endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="scta-section scta-section--parchment" id="data">
+  <div class="scta-wrap">
+    <div class="scta-section-head">
+      <p class="scta-eyebrow">Data &amp; APIs</p>
+      <h2>Build on the archive</h2>
+      <p class="scta-lede">Every SCTA URI dereferences: browsers get a catalogue page, linked-data clients get RDF. The same data is open through several APIs.</p>
+    </div>
+    <ul class="datalist">
+      <li><a href="{{ api_origin }}/api/resource/v1/"><strong>Resource API</strong><span>Any resource as JSON-LD, Turtle, RDF/XML or N-Triples.</span><code>/api/resource/v1/resources/{id}</code></a></li>
+      <li><a href="https://sparql.scta.info"><strong>SPARQL endpoint</strong><span>Query the whole graph directly.</span><code>sparql.scta.info</code></a></li>
+      <li><a href="https://scta.info/iiif/scta/collection"><strong>IIIF</strong><span>Manuscript images with transcriptions and tables of contents, for any IIIF viewer.</span><code>/iiif/scta/collection</code></a></li>
+      <li><a href="https://github.com/scta-texts"><strong>Source texts</strong><span>The TEI transcriptions themselves, one repository per text.</span><code>github.com/scta-texts</code></a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="scta-section">
+  <div class="scta-wrap split">
+    <div>
+      <p class="scta-eyebrow">Get involved</p>
+      <h2>Join us, and let's break these silos down</h2>
+    </div>
+    <div>
+      <p>The <a href="https://community.scta.info">community site</a> has articles on getting started, contributing, and answers to frequent questions. You can also <a href="https://scta-team.signup.team/">join the Slack channel</a> and ask the community directly.</p>
+      <p><a class="scta-btn scta-btn--primary" href="https://secure.qgiv.com/for/givescta/">Support the SCTA</a></p>
+    </div>
+  </div>
+</section>
 {% endblock %}

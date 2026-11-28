@@ -20,7 +20,33 @@ Pages are full HTML for crawlers (no client-side fetching). Each page has:
   `structureItem`) as plain ids, because the API has no description for them;
 - the API's JSON-LD, unchanged, in `<script type="application/ld+json">`;
 - `<link rel="alternate">` for JSON-LD, Turtle, RDF/XML and N-Triples (the API's `?format=` URLs);
-- on a person page, the expressions with that person as author, 50 per page (`?works=<offset>`).
+- on a person page, the expressions with that person as author, 50 per page (`?works=<offset>`);
+- **viewer links**: the applications that can display this resource (see below).
+
+The app also serves the scta.info **landing page** at `/` (the old scta.info front page, rewritten),
+with its images under `/assets/`.
+
+## Viewers
+
+The SCTA is the data; viewers display it. Viewers are a display concern, so the catalogue decides
+them (`src/scta_catalogue/viewers.py`), from the resource description alone:
+
+| Viewer | For | URL |
+| --- | --- | --- |
+| LombardPress Reader | top-level expressions, items, paragraphs (anchor on the item page) | `reader.lombardpress.org/text/{top}[/{item}][#{paragraph}]` |
+| SCTA Reading Room | expressions, manifestations, transcriptions, persons, work groups, codices, surfaces, articles | `scta.lombardpress.org/res?resourceid={IRI}` |
+| Mirador | expressions and work groups with a one-segment id (it loads `scta.info/iiif/{id}/collection`) | `mirador.scta.info/?resourceid={id}` |
+
+The Reader has built only some texts, so its sitemap (`SCTA_READER_SITEMAP`) is fetched once a day and
+a Reader link is shown only for pages in it. If the sitemap can't be fetched, the link is shown anyway.
+This is the app's only request that doesn't go to scta-api; it concerns the viewer, not SCTA data.
+
+To add a viewer: a `Viewer` in `viewers.py`, a rule in `links()`, a test.
+
+## Theme
+
+The look is shared with the other scta.info apps (docs, later): `src/scta_catalogue/theme/`
+(`scta-theme.css`, `site.json` for header and footer); see its [THEME.md](src/scta_catalogue/theme/THEME.md).
 
 ## How it fits with scta-api
 
@@ -31,7 +57,8 @@ proxied page links back through scta.info. The contract between the two is
 `../scta-api/docs/resource-api.md`. What this client would like the API to add is in
 [NOTES-for-scta-api.md](NOTES-for-scta-api.md).
 
-Only `/resource/...` is proxied, so a page can't load assets from this app: the CSS is inline.
+Only `/resource/...` is proxied, so a resource page can't load assets from this app: the theme CSS is
+inlined, and the logo is inline SVG. Only the landing page uses `/assets/` (it is served directly).
 
 ## Run
 
@@ -51,6 +78,7 @@ Settings (environment):
 | `SCTA_PUBLIC_ORIGIN` | (from the request) | origin for every link; otherwise the request's, honouring `X-Forwarded-*` |
 | `SCTA_API_TIMEOUT` | `30` | seconds |
 | `SCTA_WORKS_PAGE_SIZE` | `50` | works per page on a person page |
+| `SCTA_READER_SITEMAP` | `https://reader.lombardpress.org/sitemap.txt` | which Reader pages exist; empty to skip the check |
 
 Visited directly (no forwarded headers, no `SCTA_PUBLIC_ORIGIN`), resource links point to this app
 and the RDF links to `SCTA_API_ORIGIN`.

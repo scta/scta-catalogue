@@ -16,7 +16,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-scta_catalogue = ["templates/*.html"]
+scta_catalogue = ["templates/*.html", "theme/*", "assets/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

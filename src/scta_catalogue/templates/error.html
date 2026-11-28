@@ -1,8 +1,18 @@
 {% extends "base.html" %}
 {% block title %}{{ heading }}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block style %}
+.err { padding: 4rem 0 2rem; max-width: 40rem; }
+.err .scta-btn { margin-top: 1rem; }
+{% endblock %}
 {% block main %}
-<h1>{{ heading }}</h1>
-<p>{{ message }}</p>
-{% if the_id %}<p class="iri"><code>http://scta.info/resource/{{ the_id }}</code></p>{% endif %}
+<div class="scta-wrap">
+  <div class="err">
+    <p class="scta-eyebrow">Error {{ error_status }}</p>
+    <h1>{{ heading }}</h1>
+    <p>{{ message }}</p>
+    {% if the_id %}<p class="scta-muted"><code>http://scta.info/resource/{{ the_id }}</code></p>{% endif %}
+    <a class="scta-btn" href="{{ origin }}/resource/scta">Browse the archive</a>
+  </div>
+</div>
 {% endblock %}

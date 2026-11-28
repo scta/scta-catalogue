@@ -3,40 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}SCTA{% endblock %} · SCTA</title>
+<title>{% block title %}{{ site.full_name }}{% endblock %} · SCTA</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%23121417'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='4' transform='translate(0 10)'%3E%3Cpath d='M9 6 5 32l23 7M15 2l-3 26 18 8M57 6l2 26-23 7M49 2l3 26-18 8'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="theme-color" content="#121417">
 {% block head %}{% endblock %}
 <style>
-/* Inline on purpose: when scta-api proxies a page, only /resource/... reaches this app. */
-body { font: 16px/1.5 Georgia, serif; max-width: 60rem; margin: 0 auto; padding: 0 1rem; color: #222; }
-header.site, footer.site { font-size: .9rem; padding: .75rem 0; color: #555; }
-header.site { border-bottom: 1px solid #ddd; }
-footer.site { border-top: 1px solid #ddd; margin-top: 3rem; }
-a { color: #1a4d8f; }
-h1 { margin: 1rem 0 .25rem; }
-.types, .iri { color: #555; margin: .25rem 0; }
-.iri code { font-size: .85rem; }
-nav.seq { display: flex; justify-content: space-between; margin: 1rem 0; font-size: .95rem; }
-table.props { border-collapse: collapse; width: 100%; margin: 1rem 0; }
-table.props th, table.props td { text-align: left; vertical-align: top; padding: .4rem .5rem; border-top: 1px solid #eee; }
-table.props th { width: 14rem; font-weight: normal; color: #444; }
-table.props th code { display: block; font-size: .75rem; color: #888; }
-td ul, td ol { margin: 0; padding-left: 1.25rem; }
-td ul.single { list-style: none; padding: 0; }
-a.ext::after { content: " ↗"; font-size: .8em; }
-details summary { cursor: pointer; color: #555; }
-.formats { font-size: .9rem; }
+{{ theme_css }}
+{% block style %}{% endblock %}
 </style>
 </head>
 <body>
-<header class="site">
-  <a href="{{ origin }}/">Scholastic Commentaries and Texts Archive</a>
+<a class="scta-skip" href="#main">Skip to content</a>
+<header class="scta-header">
+  <div class="scta-wrap">
+    <a class="scta-brand" href="{{ origin }}/" aria-label="{{ site.full_name }}, home">
+      {% include "_mark.html" %}
+      <span><span class="scta-brand-name">{{ site.name }}</span><span class="scta-brand-sub">{{ site.full_name }}</span></span>
+    </a>
+    <nav class="scta-nav" aria-label="Site">
+      <ul>
+      {%- for item in site.nav %}
+        <li><a href="{{ item.href|site_href(origin) }}"{% if item.cta %} class="scta-nav-cta"{% endif %}{% if nav_current == item.label %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+      {%- endfor %}
+      </ul>
+    </nav>
+  </div>
 </header>
-<main>
+
+<main id="main">
 {% block main %}{% endblock %}
 </main>
-<footer class="site">
-  {% block footer %}{% endblock %}
-  <p>Data from the SCTA resource API. <a href="https://scta.info">scta.info</a></p>
+
+<footer class="scta-footer">
+  <div class="scta-wrap">
+    <div class="scta-footer-grid">
+      <div class="scta-footer-about">
+        <a class="scta-brand" href="{{ origin }}/">{% include "_mark.html" %}<span class="scta-brand-name">{{ site.name }}</span></a>
+        <p>{{ site.full_name }}. {{ site.tagline }}</p>
+      </div>
+      {%- for col in site.footer %}
+      <div>
+        <h2>{{ col.title }}</h2>
+        <ul>
+        {%- for link in col.links %}
+          <li><a href="{{ link.href|site_href(origin) }}">{{ link.label }}</a></li>
+        {%- endfor %}
+        </ul>
+      </div>
+      {%- endfor %}
+    </div>
+    <div class="scta-footer-base">
+      <p>{{ site.name }} · Est. {{ site.established }}</p>
+      {% block footer_extra %}<p>Open data for the study of the scholastic tradition.</p>{% endblock %}
+    </div>
+  </div>
 </footer>
 </body>
 </html>
