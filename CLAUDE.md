@@ -26,6 +26,9 @@ ecosystem map and `../REDESIGN.md` for the decisions behind it.
 - **Viewers** are decided in `viewers.py` from the description alone (no extra API request).
 - Keep it plain: FastAPI + Jinja2 + httpx.
 
+Going live: `DEPLOYMENT.md` (checklist; reached through scta-api, so it goes live with scta-api's
+`/resource/{id}` switch).
+
 ## Layout
 
 - `src/scta_catalogue/api.py`: the API client (NotFound / Unreachable / ApiError).
