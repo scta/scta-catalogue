@@ -19,7 +19,11 @@ if (( push )); then
 fi
 
 rm -rf vendor && mkdir vendor
-python3 -m pip wheel --quiet --no-deps --wheel-dir vendor "$THEME"
+# From scta-theme's last commit (git archive), not its working folder: the wheel matches a commit, and
+# nothing is written into ../scta-theme.
+src=$(mktemp -d); trap 'rm -rf "$src"' EXIT
+git -C "$THEME" archive HEAD | tar -x -C "$src"
+python3 -m pip wheel --quiet --no-deps --wheel-dir vendor "$src"
 echo "scta-theme $(git -C "$THEME" rev-parse --short HEAD): $(ls vendor)"
 
 if (( push )); then
