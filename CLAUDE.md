@@ -19,7 +19,7 @@ ecosystem map and `../REDESIGN.md` for the decisions behind it.
   is inlined and the mark is inline SVG. Only the landing page (`/`, served directly) uses `/assets/`.
 - **No extra request per linked resource.** A page is one API call (two on a person page).
 - **One look for scta.info.** Layout, header, footer and CSS come from the `../scta-theme` package
-  (shared with scta-community2); read its README. Templates extend `base.html` → `scta_theme/layout.html`.
+  (shared with scta-docs); read its README. Templates extend `base.html` → `scta_theme/layout.html`.
   Page CSS goes in a template's `style` block and uses the `--scta-*` tokens; shared components belong in
   the theme. No web fonts, no CSS framework, no client-side JS for content.
 - **Viewers** are decided in `viewers.py` from the description alone (no extra API request).

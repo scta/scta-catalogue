@@ -45,10 +45,10 @@ To add a viewer: a `Viewer` in `viewers.py`, a rule in `links()`, a test.
 
 ## Theme
 
-The look, header and footer are shared with the other scta.info apps (scta-community2 for `/docs` and
+The look, header and footer are shared with the other scta.info apps (scta-docs for `/docs` and
 `/community`) through the [scta-theme](../scta-theme/README.md) package: templates extend
 `scta_theme/layout.html`. Locally, `SCTA_SITE_ROUTES` sends `/docs` and `/community` links to
-scta-community2's port (set in the launch configuration).
+scta-docs's port (set in the launch configuration).
 
 ## How it fits with scta-api
 
