@@ -48,8 +48,10 @@ async def _get(client: httpx.AsyncClient, path: str, params: dict | None = None)
     return r
 
 
-async def resource(client: httpx.AsyncClient, the_id: str) -> Description:
-    r = await _get(client, RESOURCE_PATH + id_path(the_id), {"format": "jsonld"})
+async def resource(client: httpx.AsyncClient, the_id: str, concise: bool = False) -> Description:
+    """The description; concise: only the resource's own triples (`view=concise`), for the data view."""
+    params = {"format": "jsonld", **({"view": "concise"} if concise else {})}
+    r = await _get(client, RESOURCE_PATH + id_path(the_id), params)
     try:
         return Description(r.json(), r.text)
     except json.JSONDecodeError as e:

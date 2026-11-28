@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page.title }} (data){% endblock %}
+
+{% block head %}
+<link rel="canonical" href="{{ canonical }}">
+<meta name="robots" content="noindex">
+{%- for media, label, url in alternates %}
+<link rel="alternate" type="{{ media }}" href="{{ url }}" title="{{ label }} (concise)">
+{%- endfor %}
+<script type="application/ld+json">{{ jsonld }}</script>
+{% endblock %}
+
+{% block style %}
+.data-uri { font: .85rem/1.4 var(--scta-mono); color: var(--scta-muted); margin: 0; word-break: break-all; }
+.data-body { padding-top: 1.5rem; }
+.data-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--scta-rule); font: .85rem/1.45 var(--scta-mono); }
+.data-table th, .data-table td { text-align: left; vertical-align: top; padding: .35rem .6rem; border-top: 1px solid var(--scta-rule); word-break: break-all; }
+.data-table thead th { font: 600 .75rem/1.2 var(--scta-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--scta-muted); background: var(--scta-paper); }
+.data-table td:first-child { width: 34%; }
+.data-table .full { display: block; color: var(--scta-muted); font-size: .75rem; }
+.data-lit { font-family: var(--scta-serif, serif); word-break: normal; }
+.data-note { color: var(--scta-muted); font-size: .75rem; }
+.data-links { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font: .85rem/1.4 var(--scta-sans); margin: .8rem 0 0; padding: 0; list-style: none; }
+{% endblock %}
+
+{% block main %}
+<article>
+<header class="scta-mast">
+  <div class="scta-wrap">
+    <p class="scta-eyebrow">Data view</p>
+    <h1>{{ page.title }}</h1>
+    <p class="data-uri">{{ page.iri }}</p>
+    <ul class="data-links">
+      <li><a href="{{ canonical }}">← Catalogue page</a></li>
+      {%- for media, label, url in alternates %}
+      <li><a href="{{ url }}" type="{{ media }}">{{ label }}</a></li>
+      {%- endfor %}
+    </ul>
+  </div>
+</header>
+<div class="scta-wrap data-body">
+  <p class="scta-muted">Every triple with this resource as subject ({{ rows|length }}), as the graph has it: no
+    titles or other facts about the resources it links to. SCTA objects link to their own data view.</p>
+  <table class="data-table">
+    <thead><tr><th scope="col">Predicate</th><th scope="col">Object</th></tr></thead>
+    <tbody>
+    {%- for t in rows %}
+      <tr>
+        <td><a href="{{ t.predicate }}" rel="noopener">{{ t.key }}</a>{% if t.key != t.predicate %}<span class="full">{{ t.predicate }}</span>{% endif %}</td>
+        <td>
+        {%- if t.iri and t.href %}<a href="{{ t.href }}">{{ t.object }}</a>
+        {%- elif t.iri %}<a class="ext" href="{{ t.object }}" rel="noopener">{{ t.object }}</a>
+        {%- else %}<span class="data-lit">"{{ t.object }}"</span>{% if t.note %} <span class="data-note">{{ t.note }}</span>{% endif %}{% endif %}
+        </td>
+      </tr>
+    {%- endfor %}
+    </tbody>
+  </table>
+</div>
+</article>
+{% endblock %}

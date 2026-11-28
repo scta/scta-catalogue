@@ -3,7 +3,12 @@
 Found while building the v1 catalogue pages against `docs/resource-api.md` (2026-11-27). None of these
 block v1: the pages render, with the workarounds noted.
 
-## 1. Reading order of linked parts (most wanted)
+## 1. Reading order of linked parts (most wanted) — DONE 2026-11-28
+
+The API now gives each linked resource its order numbers (`totalOrderNumber`, `sectionOrderNumber`, `order`)
+and its `role:AUT` with the author's title; the catalogue sorts parts, structure items and blocks, and surfaces,
+and shows a part's author when it isn't the page's own. Work-group parts carry no order number, so they stay
+in API order (by IRI); sorting them by author or title would be a catalogue choice. The original note:
 
 `dcterms:hasPart` (and `sctap:hasStructureItem`, `sctap:hasSurface`, `sctap:hasExpression`) give each
 linked resource only `{"@id", "dc:title"}`, sorted by IRI. So the parts of `plaoulcommentary` show as

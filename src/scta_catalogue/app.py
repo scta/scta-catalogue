@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -76,7 +76,7 @@ def create_app(transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
         return render(request, "home.html", api_origin=api_public_origin(request))
 
     @app.get("/resource/{the_id:path}", response_class=HTMLResponse)
-    async def resource_page(request: Request, the_id: str, works: int = 0):
+    async def resource_page(request: Request, the_id: str, works: int = 0, view_: str | None = Query(None, alias="view")):
         client: httpx.AsyncClient = request.app.state.client
         origin = public_origin(request)
         api_origin = api_public_origin(request)
@@ -84,8 +84,9 @@ def create_app(transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
         def href(sid: str) -> str:
             return f"{origin}/resource/{api.id_path(sid)}"
 
+        concise = view_ == "concise"
         try:
-            desc = await api.resource(client, the_id)
+            desc = await api.resource(client, the_id, concise)
         except api.NotFound:
             return error(request, 404, "Not found", f"There is no SCTA resource “{the_id}”.", the_id)
         except api.Unreachable:
@@ -95,6 +96,12 @@ def create_app(transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
         except api.ApiError as e:
             return error(request, 502, "The SCTA API failed",
                          f"The SCTA resource API answered with an error ({e.status}).", the_id)
+
+        if concise:  # the data view: the resource's own predicates and objects, one row per triple
+            return render(request, "data.html", page=view.build(desc.data, href), canonical=href(the_id),
+                          rows=view.data_rows(desc.data, lambda sid: href(sid) + "?view=concise"),
+                          jsonld=json_for_script(desc.raw),
+                          alternates=view.alternate_formats(the_id, api_origin, concise=True))
 
         page = view.build(desc.data, href)
 
@@ -109,7 +116,7 @@ def create_app(transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
 
         return render(request, "resource.html", page=page, works=works_list, viewer_links=viewer_links,
                       canonical=href(page.id), jsonld=json_for_script(desc.raw),
-                      alternates=view.alternate_formats(page.id, api_origin),
+                      alternates=view.alternate_formats(page.id, api_origin), data_view=href(page.id) + "?view=concise",
                       collapse_after=view.COLLAPSE_AFTER,
                       nav_current="Browse" if page.id == "scta" else None)
 

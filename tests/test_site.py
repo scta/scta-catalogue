@@ -47,7 +47,11 @@ def api_handler(request: httpx.Request) -> httpx.Response:
         the_id = path[len(RES):]
         if the_id in RESOURCES:
             assert request.url.params.get("format") == "jsonld"
-            return httpx.Response(200, text=(FIXTURES / RESOURCES[the_id]).read_text(),
+            name = RESOURCES[the_id]
+            if request.url.params.get("view") == "concise":
+                assert the_id == "lectio1"  # the one concise example
+                name = "item-lectio1-concise.json"
+            return httpx.Response(200, text=(FIXTURES / name).read_text(),
                                   headers={"content-type": "application/ld+json"})
         return httpx.Response(404, json={"detail": "not found"})
     if path == INC + "peter-plaoul":
@@ -115,14 +119,43 @@ def test_important_properties_first_and_labels(client):
     assert ">Author<code>role:AUT</code>" in html
 
 
-def test_parts_keep_api_order(client):
-    html = client.get("/resource/plaoulcommentary").text
-    data = fixture("expression-plaoulcommentary.json")
-    section = html[html.index('id="p-dcterms-hasPart"'):]
-    section = section[:section.index("</tr>")]
+def _row(html: str, key: str) -> str:
+    section = html[html.index(f'id="p-{key}"'):]
+    return section[:section.index("</tr>")]
+
+
+def test_parts_in_reading_order(client):
+    section = _row(client.get("/resource/plaoulcommentary").text, "dcterms-hasPart")
     assert "<ol>" in section
+    data = fixture("expression-plaoulcommentary.json")
+    expected = sorted(data["dcterms:hasPart"], key=lambda p: p["sctap:totalOrderNumber"][0])
     shown = re.findall(r'href="http://testserver/resource/([^"]+)"', section)
-    assert shown == [p["@id"].removeprefix("http://scta.info/resource/") for p in data["dcterms:hasPart"]]
+    assert shown == [p["@id"].removeprefix("http://scta.info/resource/") for p in expected]
+    assert "res-part-by" not in section  # the parts' author is the page's own: not repeated
+
+
+def test_surfaces_in_page_order(client):
+    section = _row(client.get("/resource/reims").text, "sctap-hasSurface")
+    shown = re.findall(r'href="http://testserver/resource/reims/([^"]+)"', section)
+    assert shown[:3] == ["1r", "1v", "2r"]
+
+
+def test_work_group_parts_show_authors(client):
+    section = _row(client.get("/resource/sententiae").text, "dcterms-hasPart")
+    assert '<span class="res-part-by">· <a href="http://testserver/resource/peter-plaoul">Peter Plaoul</a></span>' in section
+
+
+def test_data_view(client):
+    r = client.get("/resource/lectio1?view=concise")
+    assert r.status_code == 200 and "Data view" in r.text and '<meta name="robots" content="noindex">' in r.text
+    data = fixture("item-lectio1-concise.json")
+    assert embedded_jsonld(r.text) == data
+    triples = sum(len(v) for k, v in data.items() if not k.startswith("@")) + len(data["@type"])
+    assert r.text.count("<tr>") - 1 == triples  # minus the header row
+    assert '<a href="http://purl.org/dc/elements/1.1/title" rel="noopener">dc:title</a>' in r.text
+    assert '<a href="http://testserver/resource/peter-plaoul?view=concise">http://scta.info/resource/peter-plaoul</a>' in r.text
+    assert "view=concise&amp;format=ttl" in r.text or "view=concise&format=ttl" in r.text
+    assert 'href="http://testserver/resource/lectio1?view=concise"' in client.get("/resource/lectio1").text
 
 
 def test_parts_sorted_when_order_numbers_present():

@@ -9,7 +9,8 @@ ecosystem map and `../REDESIGN.md` for the decisions behind it.
   needs data the API doesn't give, write it in `NOTES-for-scta-api.md`; don't work around it. The one
   other request is the LombardPress Reader's sitemap (which Reader pages exist): viewer data, not SCTA data.
 - **The contract is `../scta-api/docs/resource-api.md`.** Rely on its JSON-LD rules only: every value is
-  an array; a linked resource is `{"@id", "dc:title"?}`; a literal is a string or `{"@value", …}`; an
+  an array; a linked resource is `{"@id", "dc:title"?, "sctap:totalOrderNumber"?, "sctap:sectionOrderNumber"?, "sctap:order"?, "role:AUT"?}`
+  (`view=concise`: `{"@id"}` alone); a literal is a string or `{"@value", …}`; an
   SCTA id is the part after `/resource/`. Change the contract before relying on anything new.
 - **Don't modify `../scta-api`.** That is another project.
 - **Full HTML on the server.** No client-side fetching of the main content: crawlers must get the page.
@@ -32,7 +33,8 @@ ecosystem map and `../REDESIGN.md` for the decisions behind it.
 - `src/scta_catalogue/viewers.py`: which viewers can show a resource, and their URLs.
 - `src/scta_catalogue/app.py`: routes, origin handling, error pages, the landing page.
 - `src/scta_catalogue/assets/`: landing-page images.
-- `src/scta_catalogue/templates/`: Jinja2.
+- `src/scta_catalogue/templates/`: Jinja2. `data.html` is the data view (`/resource/{id}?view=concise`):
+  the concise description as a predicate/object table, noindex, canonical to the catalogue page.
 - `tests/`: pytest; scta-api is mocked with `httpx.MockTransport` serving `tests/fixtures/`.
 
 Run on port 8020 (`scta-catalogue` in `../.claude/launch.json`); scta-api is on 8010. `.venv/bin/pytest` for tests.

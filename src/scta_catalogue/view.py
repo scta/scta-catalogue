@@ -1,7 +1,8 @@
 """Turn a resource description (the API's JSON-LD) into what the template shows.
 
 Relies only on the contract's JSON-LD rules: every value is an array; a linked resource is
-{"@id", "dc:title"?}; a literal is a string or {"@value", ...}; an SCTA id is the part after /resource/.
+{"@id", "dc:title"?, order numbers?, "role:AUT"?}; a literal is a string or {"@value", ...}; an SCTA id is
+the part after /resource/. `data_rows` reads the concise view (`?view=concise`): the resource's own triples.
 """
 import re
 from dataclasses import dataclass, field
@@ -52,6 +53,10 @@ LABELS = {
     "sctap:shortId": "Short id",
 }
 
+# Lists of linked resources put in reading (or page) order when every value carries an order number.
+ORDERED = ("dcterms:hasPart", "sctap:hasStructureItem", "sctap:hasStructureBlock", "sctap:hasSurface",
+           "sctap:hasExpression")
+
 # Shown as a navigation bar, not in the table.
 NAV = ("sctap:previous", "sctap:next")
 
@@ -76,6 +81,7 @@ class Value:
     external: bool = False  # True for a link outside the SCTA resource space
     lang: str | None = None
     term: bool = False  # an SCTA IRI with no description of its own (a vocabulary term): shown, not linked
+    by: list["Value"] = field(default_factory=list)  # a linked resource's authors (role:AUT), when not the page's
 
 
 @dataclass
@@ -147,7 +153,8 @@ def _value(v, resource_href) -> Value | None:
             # with 404, so they are shown by id rather than linked.
             if "dc:title" not in v:
                 return Value(sid, term=True)
-            return Value(first_title(v) or sid, resource_href(sid))
+            by = [a for a in (_value(x, resource_href) for x in v.get("role:AUT", [])) if a is not None]
+            return Value(first_title(v) or sid, resource_href(sid), by=by)
         return Value(first_title(v) or iri, iri, external=True)
     if isinstance(v, dict):
         s, lang = str(v.get("@value", "")), v.get("@language")
@@ -171,7 +178,7 @@ def _values(vals, resource_href) -> list[Value]:
 
 
 def _order_key(v: dict):
-    for k in ("sctap:totalOrderNumber", "sctap:sectionOrderNumber"):
+    for k in ("sctap:totalOrderNumber", "sctap:sectionOrderNumber", "sctap:order"):
         n = v.get(k) if isinstance(v, dict) else None
         if n:
             s = n[0] if isinstance(n, list) else n
@@ -181,10 +188,9 @@ def _order_key(v: dict):
 
 
 def order_parts(parts: list) -> list:
-    """Parts in reading order when every part carries an order number; otherwise the API order.
-
-    The resource API (v1) gives linked resources only {"@id", "dc:title"}, so today this keeps the API
-    order (by IRI). It sorts as soon as the API adds the order numbers to linked parts."""
+    """Parts in reading order when every part carries an order number (the API adds them to linked
+    resources: totalOrderNumber/sectionOrderNumber for expressions, order for surfaces); otherwise the
+    API order (by IRI)."""
     keys = [_order_key(p) for p in parts]
     if parts and all(k is not None for k in keys):
         return [p for _, p in sorted(zip(keys, parts), key=lambda kp: kp[0])]
@@ -223,6 +229,7 @@ def build(data: dict, resource_href) -> Page:
         kind.append(STRUCTURE_LABELS[structure[0]])
     page.kind = " · ".join(kind)
     page.authors = _values(data.get("role:AUT", []), resource_href)
+    own_authors = {a.href for a in page.authors}
     trail = _values(top, resource_href)
     for parent in _values(data.get("dcterms:isPartOf", []), resource_href):
         if all(parent.href != t.href for t in trail):
@@ -231,30 +238,83 @@ def build(data: dict, resource_href) -> Page:
 
     for key in NAV:
         setattr(page, key.split(":")[1], _values(data.get(key, []), resource_href))
+    for v in page.authors + page.trail + page.previous + page.next:  # the masthead names no part authors
+        v.by = []
 
     rows = {}
     for key, vals in data.items():
         if key.startswith("@") or key in NAV:
             continue
-        if key == "dcterms:hasPart" and isinstance(vals, list):
-            vals = order_parts(vals)
+        ordered = key == "dcterms:hasPart"
+        if key in ORDERED and isinstance(vals, list):
+            sorted_vals = order_parts(vals)
+            ordered = ordered or sorted_vals is not vals
+            vals = sorted_vals
         values = _values(vals, resource_href)
+        for v in values:  # a part's author is worth showing only when it isn't the page's own
+            if v.by and {a.href for a in v.by} <= own_authors:
+                v.by = []
         if key == "dc:description":
             values = [v for v in values if v.label.strip() not in NO_DESCRIPTION]
         if values:
-            rows[key] = Row(key, humanize(key), values, ordered=key == "dcterms:hasPart")
+            rows[key] = Row(key, humanize(key), values, ordered=ordered)
     page.important = [rows.pop(k) for k in IMPORTANT if k in rows]
     page.other = sorted(rows.values(), key=lambda r: (r.label.lower(), r.key))
     return page
+
+
+@dataclass
+class Triple:
+    key: str  # the compact predicate, as the API gives it ("rdf:type" for @type)
+    predicate: str  # its full IRI
+    object: str  # an IRI or a literal's text
+    iri: bool
+    href: str | None = None  # this app's data view of an SCTA object
+    note: str | None = None  # a literal's language or datatype
+
+
+def expand(key: str, context: dict) -> str:
+    """'dc:title' -> 'http://purl.org/dc/elements/1.1/title', with the prefixes in the description's @context."""
+    prefix, _, local = key.partition(":")
+    ns = context.get(prefix)
+    return ns + local if isinstance(ns, str) and not local.startswith("//") else key
+
+
+def data_rows(data: dict, data_href) -> list[Triple]:
+    """The concise description as one row per triple: predicates in order (rdf:type first), then objects.
+    data_href(id) -> the data view of an SCTA id."""
+    ctx = data.get("@context", {}) if isinstance(data.get("@context"), dict) else {}
+    rdf_type = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
+    out = []
+    types = data.get("@type", [])
+    for t in types if isinstance(types, list) else [types]:
+        iri = expand(t, ctx)
+        sid = scta_id(iri)
+        out.append(Triple("rdf:type", rdf_type, iri, True, data_href(sid) if sid else None))
+    for key in sorted(k for k in data if not k.startswith("@")):
+        vals = data[key]
+        for v in vals if isinstance(vals, list) else [vals]:
+            if isinstance(v, dict) and "@id" in v:
+                sid = scta_id(v["@id"])
+                out.append(Triple(key, expand(key, ctx), v["@id"], True, data_href(sid) if sid else None))
+            elif isinstance(v, dict):
+                note = v.get("@language") or (v.get("@type") and expand(v["@type"], ctx))
+                out.append(Triple(key, expand(key, ctx), str(v.get("@value", "")), False, note=note))
+            else:
+                out.append(Triple(key, expand(key, ctx), str(v), False))
+    return out
 
 
 def incoming_items(data: dict, resource_href) -> list[Value]:
     return _values(data.get("items", []), resource_href)
 
 
-def alternate_formats(the_id: str, api_origin: str) -> list[tuple[str, str, str]]:
-    """(media type, label, URL) for each RDF representation of the description."""
+def alternate_formats(the_id: str, api_origin: str, concise: bool = False) -> list[tuple[str, str, str]]:
+    """(media type, label, URL) for each RDF representation of the description (or of the concise one)."""
     base = f"{api_origin}/api/resource/v1/resources/{id_path(the_id)}"
+    if concise:
+        return [(m, label, url.replace("?format=", "?view=concise&format="))
+                for m, label, url in alternate_formats(the_id, api_origin)]
     return [
         ("application/ld+json", "JSON-LD", f"{base}?format=jsonld"),
         ("text/turtle", "Turtle", f"{base}?format=ttl"),
