@@ -2,35 +2,25 @@
 
 Every page is built from the scta-api resource API over HTTP (config.API_ORIGIN); no SPARQL here.
 """
-import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+import scta_theme
 from markupsafe import Markup
 
 from . import api, config, view, viewers
 
 HERE = Path(__file__).parent
-THEME = HERE / "theme"
 templates = Jinja2Templates(directory=HERE / "templates")
-# The shared scta.info look (theme/THEME.md): inlined in every page, so proxied pages need no assets.
-templates.env.globals["theme_css"] = Markup((THEME / "scta-theme.css").read_text())
-SITE = json.loads((THEME / "site.json").read_text())
-templates.env.globals["site"] = SITE
+# The shared scta.info look (the scta-theme package): layout, header, footer, inlined CSS, so proxied
+# pages need no assets.
+scta_theme.install(templates.env)
 templates.env.globals["viewers"] = viewers.ALL
-
-
-def site_href(href: str, origin: str) -> str:
-    """A link from site.json: paths are on the public origin, anything else is already a URL."""
-    return origin + href if href.startswith("/") else href
-
-
-templates.env.filters["site_href"] = site_href
 
 
 def public_origin(request: Request) -> str:
@@ -70,16 +60,8 @@ def create_app(transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
             yield
 
     app = FastAPI(title="scta-catalogue", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-    # Images for the landing page, and the theme for other apps to fetch. Resource pages use none of them.
+    # Images for the landing page. Resource pages use none.
     app.mount("/assets", StaticFiles(directory=HERE / "assets"), name="assets")
-
-    @app.get("/theme/scta-theme.css", include_in_schema=False)
-    async def theme_css():
-        return FileResponse(THEME / "scta-theme.css", media_type="text/css")
-
-    @app.get("/theme/site.json", include_in_schema=False)
-    async def theme_site():
-        return FileResponse(THEME / "site.json", media_type="application/json")
 
     def render(request: Request, name: str, status: int = 200, **ctx) -> HTMLResponse:
         origin = public_origin(request)

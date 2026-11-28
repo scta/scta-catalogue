@@ -290,7 +290,7 @@ def test_masthead(client):
     html = client.get("/resource/lectio1").text
     assert '<p class="scta-eyebrow">Expression · Item</p>' in html
     assert 'by <a href="http://testserver/resource/peter-plaoul">Peter Plaoul</a>' in html
-    trail = html[html.index('class="res-trail"'):html.index("</ol>", html.index('class="res-trail"'))]
+    trail = html[html.index('class="scta-trail"'):html.index("</ol>", html.index('class="scta-trail"'))]
     assert re.findall(r">([^<]+)</a>", trail) == ["Sentences Commentary", "de Fide"]
     top = client.get("/resource/plaoulcommentary").text
     assert '<p class="scta-eyebrow">Expression · Top level</p>' in top
@@ -302,8 +302,7 @@ def test_theme_is_inline_and_header_shared(client):
     assert "--scta-rubric" in html  # the theme, inlined
     assert "/assets/" not in html  # a proxied resource page must not need this app's assets
     assert 'href="http://testserver/resource/scta"' in html  # nav from site.json, on the public origin
-    assert client.get("/theme/scta-theme.css").headers["content-type"].startswith("text/css")
-    assert client.get("/theme/site.json").json()["name"] == "SCTA"
+    assert 'href="http://testserver/docs/"' in html  # Docs, on the same site
 
 
 def test_landing_page(client):

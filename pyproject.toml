@@ -3,7 +3,7 @@ name = "scta-catalogue"
 version = "0.1.0"
 description = "Server-rendered HTML catalogue for SCTA resources, built only from the scta-api resource API"
 requires-python = ">=3.12"
-dependencies = ["fastapi", "uvicorn[standard]", "httpx", "jinja2"]
+dependencies = ["fastapi", "uvicorn[standard]", "httpx", "jinja2", "scta-theme"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
@@ -16,7 +16,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-scta_catalogue = ["templates/*.html", "theme/*", "assets/*"]
+scta_catalogue = ["templates/*.html", "assets/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

@@ -45,8 +45,10 @@ To add a viewer: a `Viewer` in `viewers.py`, a rule in `links()`, a test.
 
 ## Theme
 
-The look is shared with the other scta.info apps (docs, later): `src/scta_catalogue/theme/`
-(`scta-theme.css`, `site.json` for header and footer); see its [THEME.md](src/scta_catalogue/theme/THEME.md).
+The look, header and footer are shared with the other scta.info apps (scta-community2 for `/docs` and
+`/community`) through the [scta-theme](../scta-theme/README.md) package: templates extend
+`scta_theme/layout.html`. Locally, `SCTA_SITE_ROUTES` sends `/docs` and `/community` links to
+scta-community2's port (set in the launch configuration).
 
 ## How it fits with scta-api
 
@@ -64,7 +66,7 @@ inlined, and the logo is inline SVG. Only the landing page uses `/assets/` (it i
 
 ```bash
 python3.13 -m venv .venv
-.venv/bin/pip install -e '.[dev]'
+.venv/bin/pip install -e ../scta-theme -e '.[dev]'
 .venv/bin/uvicorn scta_catalogue.app:app --app-dir src --reload --port 8020
 ```
 
@@ -78,6 +80,7 @@ Settings (environment):
 | `SCTA_PUBLIC_ORIGIN` | (from the request) | origin for every link; otherwise the request's, honouring `X-Forwarded-*` |
 | `SCTA_API_TIMEOUT` | `30` | seconds |
 | `SCTA_WORKS_PAGE_SIZE` | `50` | works per page on a person page |
+| `SCTA_SITE_ROUTES` | (none) | local only: other apps' origins by path prefix, e.g. `/docs=http://localhost:8030,/community=http://localhost:8030` |
 | `SCTA_READER_SITEMAP` | `https://reader.lombardpress.org/sitemap.txt` | which Reader pages exist; empty to skip the check |
 
 Visited directly (no forwarded headers, no `SCTA_PUBLIC_ORIGIN`), resource links point to this app

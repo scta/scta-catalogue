@@ -42,18 +42,9 @@
 {% endblock %}
 
 {% block style %}
-.res-mast { background: var(--scta-parchment); border-bottom: 1px solid var(--scta-rule); padding: 2rem 0 1.6rem; }
-.res-trail { list-style: none; display: flex; flex-wrap: wrap; gap: .2rem .5rem; margin: 0 0 1.1rem; padding: 0; font: .85rem/1.4 var(--scta-sans); color: var(--scta-muted); }
-.res-trail li + li::before { content: "›"; margin-right: .5rem; color: var(--scta-muted); }
-.res-trail a { color: var(--scta-muted); }
-.res-trail a:hover { color: var(--scta-lapis); }
 .res-by { font-size: 1.15rem; margin: 0 0 .4rem; }
 .res-by a { color: var(--scta-ink); }
-.res-desc { color: var(--scta-muted); max-width: 48rem; margin: .2rem 0 .9rem; }
 .res-uri { font: .8rem/1.4 var(--scta-mono); color: var(--scta-muted); margin: 0; word-break: break-all; }
-.res-pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--scta-rule); font: .9rem/1.4 var(--scta-sans); }
-.res-pager span:last-child { text-align: right; margin-left: auto; }
-.res-pager small { display: block; font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--scta-muted); margin-bottom: .15rem; }
 .res-body { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 2.5rem; align-items: start; padding-top: 2rem; }
 .res-body h2:first-child { margin-top: 0; }
 .res-aside { display: grid; gap: 1.25rem; position: sticky; top: 1rem; }
@@ -75,11 +66,11 @@
 
 {% block main %}
 <article>
-<header class="res-mast">
+<header class="scta-mast">
   <div class="scta-wrap">
     {% if page.trail %}
     <nav aria-label="Part of">
-      <ol class="res-trail">
+      <ol class="scta-trail">
       {%- for v in page.trail %}
         <li>{{ value(v) }}</li>
       {%- endfor %}
@@ -91,11 +82,11 @@
     {% if page.authors %}
     <p class="res-by">by {% for v in page.authors %}{{ value(v) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
     {% endif %}
-    {% if page.description %}<p class="res-desc">{{ page.description }}</p>{% endif %}
+    {% if page.description %}<p class="scta-mast-desc">{{ page.description }}</p>{% endif %}
     <p class="res-uri">{{ page.iri }}</p>
 
     {% if page.previous or page.next %}
-    <nav class="res-pager" aria-label="Sequence">
+    <nav class="scta-pager" aria-label="Sequence">
       <span>{% for v in page.previous %}<small>Previous</small>← {{ value(v) }}{% endfor %}</span>
       <span>{% for v in page.next %}<small>Next</small>{{ value(v) }} →{% endfor %}</span>
     </nav>
@@ -128,7 +119,7 @@
       <li>{{ value(v) }}</li>
     {%- endfor %}
     </ol>
-    <nav class="res-pager" aria-label="Pages of expressions">
+    <nav class="scta-pager" aria-label="Pages of expressions">
       <span>{% if works.prev %}<a href="{{ works.prev }}" rel="prev">← Previous</a>{% endif %}</span>
       <span>{% if works.next %}<a href="{{ works.next }}" rel="next">Next →</a>{% endif %}</span>
     </nav>

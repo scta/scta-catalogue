@@ -18,10 +18,10 @@ ecosystem map and `../REDESIGN.md` for the decisions behind it.
   request). scta-api proxies only `/resource/...` here, so resource pages use no static files: the theme
   is inlined and the mark is inline SVG. Only the landing page (`/`, served directly) uses `/assets/`.
 - **No extra request per linked resource.** A page is one API call (two on a person page).
-- **One look for scta.info.** Styling comes from `theme/scta-theme.css` (tokens + shared components) and
-  the header/footer from `theme/site.json`, shared with the future docs app; read `theme/THEME.md`.
-  Page CSS goes in a template's `style` block and uses the `--scta-*` tokens. No web fonts, no CSS
-  framework, no client-side JS for content.
+- **One look for scta.info.** Layout, header, footer and CSS come from the `../scta-theme` package
+  (shared with scta-community2); read its README. Templates extend `base.html` → `scta_theme/layout.html`.
+  Page CSS goes in a template's `style` block and uses the `--scta-*` tokens; shared components belong in
+  the theme. No web fonts, no CSS framework, no client-side JS for content.
 - **Viewers** are decided in `viewers.py` from the description alone (no extra API request).
 - Keep it plain: FastAPI + Jinja2 + httpx.
 
@@ -31,7 +31,6 @@ ecosystem map and `../REDESIGN.md` for the decisions behind it.
 - `src/scta_catalogue/view.py`: JSON-LD → what the template shows (property order, labels, links).
 - `src/scta_catalogue/viewers.py`: which viewers can show a resource, and their URLs.
 - `src/scta_catalogue/app.py`: routes, origin handling, error pages, the landing page.
-- `src/scta_catalogue/theme/`: the shared scta.info theme and site navigation.
 - `src/scta_catalogue/assets/`: landing-page images.
 - `src/scta_catalogue/templates/`: Jinja2.
 - `tests/`: pytest; scta-api is mocked with `httpx.MockTransport` serving `tests/fixtures/`.
