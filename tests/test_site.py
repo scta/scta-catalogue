@@ -140,6 +140,18 @@ def test_surfaces_in_page_order(client):
     assert shown[:3] == ["1r", "1v", "2r"]
 
 
+def test_work_group_parts_by_author_then_title(client):
+    section = _row(client.get("/resource/sententiae").text, "dcterms-hasPart")
+    authors = re.findall(r'<span class="res-part-by">· <a href="[^"]+">([^<]+)</a>', section)
+    assert len(authors) > 90 and authors == sorted(authors, key=view._sort_text)
+    assert section.rfind("capreolusdefensiones") > section.rfind("res-part-by")  # no author: last
+    parts = [{"@id": i, "dc:title": [t], "role:AUT": [{"@id": a, "dc:title": [n]}]} for i, t, a, n in
+             [("x", "Zeta", "a1", "Ábel"), ("y", "alpha", "a1", "Ábel"), ("z", "Beta", "a2", "Aaron")]]
+    assert [p["@id"] for p in view.order_by_author(parts)] == ["z", "y", "x"]
+    assert view.order_by_author([{"@id": "w"}] + parts)[-1]["@id"] == "w"  # no author: last
+    assert view.order_by_author([{"@id": "b"}, {"@id": "a"}]) == [{"@id": "b"}, {"@id": "a"}]  # none: unchanged
+
+
 def test_work_group_parts_show_authors(client):
     section = _row(client.get("/resource/sententiae").text, "dcterms-hasPart")
     assert '<span class="res-part-by">· <a href="http://testserver/resource/peter-plaoul">Peter Plaoul</a></span>' in section

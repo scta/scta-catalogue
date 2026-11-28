@@ -5,6 +5,7 @@ Relies only on the contract's JSON-LD rules: every value is an array; a linked r
 the part after /resource/. `data_rows` reads the concise view (`?view=concise`): the resource's own triples.
 """
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from .api import id_path
@@ -197,6 +198,24 @@ def order_parts(parts: list) -> list:
     return parts
 
 
+def _sort_text(s: str) -> str:
+    """For sorting names and titles: accents and case ignored."""
+    return "".join(c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c)).casefold()
+
+
+def order_by_author(parts: list) -> list:
+    """Parts by author, then title, when they have authors (a work group's works, which carry no order
+    number). Parts without an author come last, by title. A list where none has an author is unchanged."""
+    if not any(isinstance(p, dict) and p.get("role:AUT") for p in parts):
+        return parts
+
+    def key(p: dict):
+        authors = sorted(_sort_text(first_title(a) or a.get("@id", "")) for a in p.get("role:AUT", [])
+                         if isinstance(a, dict))
+        return (not authors, authors, _sort_text(first_title(p) or p.get("@id", "")), p.get("@id", ""))
+    return sorted(parts, key=key)
+
+
 def build(data: dict, resource_href) -> Page:
     """resource_href(id) -> the URL of this app's page for an SCTA id."""
     iri = data.get("@id", "")
@@ -249,6 +268,8 @@ def build(data: dict, resource_href) -> Page:
         if key in ORDERED and isinstance(vals, list):
             sorted_vals = order_parts(vals)
             ordered = ordered or sorted_vals is not vals
+            if sorted_vals is vals:
+                sorted_vals = order_by_author(vals)
             vals = sorted_vals
         values = _values(vals, resource_href)
         for v in values:  # a part's author is worth showing only when it isn't the page's own
