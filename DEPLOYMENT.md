@@ -23,8 +23,10 @@ the API's JSON-LD embedded; parts in reading order, work-group parts by author; 
   Pushed: `cc11d14` (scta-theme `0c94dbb`).
 - [x] **Nomad job** `../scta-nomad/jobs/scta-catalogue.nomad` (deployed 2026-11-28): 2 instances, 128 MB
   reserved / 256 MB cap, `SCTA_API_ORIGIN=https://scta.info` (scta-api's public address; no internal address
-  needed). scta-api's job reads this service's address from Consul into `SCTA_HTML_ORIGIN` (first instance only;
-  the scta-api task restarts when it changes). Planned environment, for reference:
+  needed). scta-api reaches this service at `SCTA_HTML_ORIGIN=https://scta.info/_catalogue`, the job's
+  `cat-internal` Traefik route (prefix stripped, cluster addresses only; 403 from anywhere else, the VPN
+  included), balanced over the healthy instances. Since 2026-11-29; before, a Consul template in scta-api's job
+  used the first instance only and restarted scta-api whenever the catalogue moved. Planned environment, for reference:
   - `SCTA_API_ORIGIN`: scta-api's internal address (the only data source).
   - `SCTA_PUBLIC_ORIGIN=https://scta.info`, or rely on the `X-Forwarded-Proto/Host` scta-api sends.
   - `SCTA_READER_SITEMAP` (default the LombardPress Reader's sitemap): the one outside request; the job needs
