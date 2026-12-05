@@ -6,7 +6,7 @@ ecosystem map and `../REDESIGN.md` for the decisions behind it.
 ## Rules
 
 - **Read only the scta-api resource API, over HTTP.** No SPARQL, and never import scta-api code. If a page
-  needs data the API doesn't give, write it in `NOTES-for-scta-api.md`; don't work around it. The one
+  needs data the API doesn't give, write it in `../scta-nomad/deploy/scta-catalogue-requests.md`; don't work around it. The one
   other request is the LombardPress Reader's sitemap (which Reader pages exist): viewer data, not SCTA data.
 - **The contract is `../scta-api/docs/resource-api.md`.** Rely on its JSON-LD rules only: every value is
   an array; a linked resource is `{"@id", "dc:title"?, "sctap:totalOrderNumber"?, "sctap:sectionOrderNumber"?, "sctap:order"?, "role:AUT"?}`
@@ -26,7 +26,7 @@ ecosystem map and `../REDESIGN.md` for the decisions behind it.
 - **Viewers** are decided in `viewers.py` from the description alone (no extra API request).
 - Keep it plain: FastAPI + Jinja2 + httpx.
 
-Going live: `DEPLOYMENT.md` (checklist; reached through scta-api, so it goes live with scta-api's
+Going live: `../scta-nomad/deploy/scta-catalogue.md` (checklist; reached through scta-api, so it goes live with scta-api's
 `/resource/{id}` switch).
 
 ## Layout

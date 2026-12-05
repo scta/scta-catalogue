@@ -56,8 +56,8 @@ scta-docs's port (set in the launch configuration).
 scta-api; a `text/html` request is proxied to this app (scta-api's `SCTA_HTML_ORIGIN`), with
 `X-Forwarded-Proto`/`X-Forwarded-Host` set. Every link this app writes uses that public origin, so the
 proxied page links back through scta.info. The contract between the two is
-`../scta-api/docs/resource-api.md`. What this client would like the API to add is in
-[NOTES-for-scta-api.md](NOTES-for-scta-api.md).
+`../scta-api/docs/resource-api.md`.
+
 
 Only `/resource/...` is proxied, so a resource page can't load assets from this app: the theme CSS is
 inlined, and the logo is inline SVG. Only the landing page uses `/assets/` (it is served directly).
