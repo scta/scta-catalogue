@@ -27,7 +27,9 @@
 .steps p { margin: 0; color: var(--scta-on-dark-muted); font-size: .98rem; }
 .quote { font-size: clamp(1.25rem, 1.1rem + .7vw, 1.65rem); line-height: 1.45; max-width: 46rem; margin: 0; color: var(--scta-ink); }
 .quote + p { max-width: 46rem; color: var(--scta-muted); }
-.datalist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; list-style: none; padding: 0; margin: 0; }
+.datalist { display: grid; grid-template-columns: 1fr; gap: 1rem; list-style: none; padding: 0; margin: 0; }
+@media (min-width: 40rem) { .datalist { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 64rem) { .datalist { grid-template-columns: repeat(4, 1fr); } }
 .datalist a { display: block; height: 100%; padding: 1rem 1.1rem; border: 1px solid var(--scta-rule); border-radius: var(--scta-radius); background: #fff; text-decoration: none; color: var(--scta-text); }
 .datalist a:hover { border-color: var(--scta-lapis); }
 .datalist strong { display: block; font: 600 .95rem/1.3 var(--scta-sans); color: var(--scta-ink); margin-bottom: .3rem; }
@@ -166,13 +168,12 @@
       <p class="scta-lede">Every SCTA URI dereferences: browsers get a catalogue page, linked-data clients get RDF. The same data is open through several APIs.</p>
     </div>
     <ul class="datalist">
-      <li><a href="{{ '/docs/corpus-api/'|site_href }}"><strong>Corpus API</strong><span>The text of any work or part of one, paragraph by paragraph, and full-text search of every text.</span><code>/api/corpus/v1</code></a></li>
+<li><a href="{{ '/docs/corpus-api/'|site_href }}"><strong>Corpus API</strong><span>The text of any work or part of one, paragraph by paragraph, and full-text search of every text.</span><code>/api/corpus/v1</code></a></li>
       <li><a href="{{ '/docs/resource-api/'|site_href }}"><strong>Resource API</strong><span>Any resource as JSON-LD, Turtle, RDF/XML or N-Triples.</span><code>/api/resource/v1/resources/{id}</code></a></li>
-      <li><a href="https://sparql.scta.info"><strong>SPARQL endpoint</strong><span>Query the whole graph directly.</span><code>sparql.scta.info</code></a></li>
-      <li><a href="{{ '/docs/iiif/'|site_href }}"><strong>IIIF</strong><span>Manuscript images with transcriptions, every recorded line on the page, and search, for any IIIF viewer.</span><code>/api/iiif/v2/scta/collection</code></a></li>
       <li><a href="{{ '/docs/lines-api/'|site_href }}"><strong>Lines API</strong><span>Where each line of a manuscript is on its page, what it says, and where a paragraph is on the pages.</span><code>/api/lines/v1</code></a></li>
-      <li><a href="{{ '/docs/mcp/'|site_href }}"><strong>MCP server</strong><span>Let Claude and other AI assistants read, search and cite the texts while they answer you.</span><code>scta.info/mcp</code></a></li>
       <li><a href="{{ '/docs/interpretation-api/'|site_href }}"><strong>Interpretation API</strong><span>Generated summaries, claims and concepts for the texts, from a paragraph up to a whole work.</span><code>/api/interpretation/v1</code></a></li>
+      <li><a href="{{ '/docs/iiif/'|site_href }}"><strong>IIIF</strong><span>Manuscript images with transcriptions, every recorded line on the page, and search, for any IIIF viewer.</span><code>/api/iiif/v2/scta/collection</code></a></li>
+      <li><a href="{{ '/docs/mcp/'|site_href }}"><strong>MCP server</strong><span>Let Claude and other AI assistants read, search and cite the texts while they answer you.</span><code>scta.info/mcp</code></a></li>
       <li><a href="{{ '/docs/scta-scikit/'|site_href }}"><strong>Corpus and models</strong><span>The whole corpus on Hugging Face, for text analysis in Python with scta-scikit.</span><code>huggingface.co/scta</code></a></li>
       <li><a href="https://github.com/scta-texts"><strong>Source texts</strong><span>The TEI transcriptions themselves, one repository per text.</span><code>github.com/scta-texts</code></a></li>
     </ul>
