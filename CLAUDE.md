@@ -1,7 +1,7 @@
 # scta-catalogue
 
 The server-rendered HTML catalogue of SCTA resources. Read `README.md` first, and `../CLAUDE.md` for the
-ecosystem map and `../REDESIGN.md` for the decisions behind it.
+ecosystem map and `../archived/REDESIGN-2026-11.md` for the decisions behind it.
 
 ## Rules
 
