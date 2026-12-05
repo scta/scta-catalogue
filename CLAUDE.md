@@ -41,4 +41,4 @@ Going live: `../scta-nomad/deploy/scta-catalogue.md` (checklist; reached through
 - `tests/`: pytest; scta-api is mocked with `httpx.MockTransport` serving `tests/fixtures/`.
 
 Run on port 8020 (`scta-catalogue` in `../.claude/launch.json`); scta-api is on 8010. `.venv/bin/pytest` for tests.
-Git: local repo, no remote; don't push.
+Git: public at github.com/scta/scta-catalogue (since 2026-12-05).
